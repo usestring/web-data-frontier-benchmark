@@ -7,6 +7,7 @@ import { decodo } from "./decodo.js";
 import { firecrawl } from "./firecrawl.js";
 import { massive } from "./massive.js";
 import { nimble } from "./nimble.js";
+import { olostep } from "./olostep.js";
 import { oxylabs } from "./oxylabs.js";
 import { scrapedo } from "./scrapedo.js";
 import { scraperapi } from "./scraperapi.js";
@@ -28,6 +29,7 @@ export const PROVIDERS: Provider[] = [
   firecrawl,
   massive,
   nimble,
+  olostep,
   oxylabs,
   scrapedo,
   scraperapi,
