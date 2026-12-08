@@ -139,6 +139,7 @@ npm run analyze -- --in official_results/benchmark-2026-11-20T17-19-35-469Z.json
 | zyte                               | `ZYTE_API_KEY`                                            |
 | scrapfly                           | `SCRAPFLY_API_KEY`                                        |
 | scrapedo (Scrape.do)               | `SCRAPEDO_API_KEY`                                        |
+| scrapeops (ScrapeOps Proxy API)    | `SCRAPEOPS_API_KEY`                                       |
 | scraperapi                         | `SCRAPERAPI_API_KEY`                                      |
 | scrapingant                        | `SCRAPINGANT_API_KEY`                                     |
 | scrapingbee                        | `SCRAPINGBEE_API_KEY`                                     |
