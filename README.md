@@ -56,7 +56,7 @@ and identifies whether it came from successful attempts, successful providers, o
 
 ## How it works
 
-- **Test suite** (`src/tests.const.ts`): each fixture is `{ name, url, antibot?, industry?, containsText? }`. See [Target sites](#target-sites).
+- **Test suite** (`src/tests.const.ts`): each fixture is `{ name, url, antibot?, industry?, containsText?, containsPattern? }`. Both content checks run on the page text with HTML entities decoded and whitespace collapsed; `containsText` is matched as its words in order, with any spaces, punctuation or inline tags between them, so raw server HTML and browser-serialized DOM of the same page score the same. See [Target sites](#target-sites).
 - **Providers** (`src/providers/*.ts`): one thin adapter per service that fetches a URL through that
   provider's API and returns `{ body, statusCode }`.
 - **Runner** (`src/runner.ts`): runs every test × N attempts per provider with bounded concurrency, then
