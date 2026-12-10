@@ -151,6 +151,7 @@ npm run analyze -- --in official_results/benchmark-2026-11-20T17-19-35-469Z.json
 | nimble                             | `NIMBLE_API_KEY`                                          |
 | context_dev                        | `CONTEXT_DEV_API_KEY`                                     |
 | browserbase                        | `BROWSERBASE_API_KEY`                                     |
+| scrapeunblocker                    | `SCRAPEUNBLOCKER_API_KEY`                                 |
 | string                             | `STRING_API_KEY`                                          |
 
 ## Programmatic use
