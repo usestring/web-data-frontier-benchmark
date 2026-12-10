@@ -37,7 +37,7 @@ export function makeExecutor(provider: Provider): RequestExecutorFn {
         deadline
       ]);
       // Normalize here so every adapter is scored on a string, whatever body type it hands back.
-      return validateResponse(normalizeBody(body), statusCode, Date.now() - startTime, test.containsText);
+      return validateResponse(normalizeBody(body), statusCode, Date.now() - startTime, test.containsText, test.containsPattern);
     } catch (error) {
       return {
         success: false,

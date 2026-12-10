@@ -24,8 +24,16 @@ export interface ProviderFetchResult {
 export interface WebAccessTestConfig {
   name: string;
   url: string;
-  /** Text that must appear in the response body for success */
+  /**
+   * Text that must appear in the page for success: its words, in order, in `pageText` (entities decoded,
+   * whitespace collapsed, any case), with any spaces, punctuation or inline tags between them (`textPattern`).
+   */
   containsText?: string;
+  /**
+   * Regular expression (source, matched case-insensitively against `pageText`) that must match for success.
+   * For pages whose wording legitimately varies between visits: A/B-tested titles, counts, dates.
+   */
+  containsPattern?: string;
   antibot?: string;
   /** Editorial grouping of the suite by the kind of data behind the URL. */
   industry?: string;
