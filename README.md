@@ -238,22 +238,37 @@ accepts. **Industry** is the fixture's `industry` field, an editorial grouping o
 of data behind the URL; every target carries exactly one. **Anti-bot** is the fixture's `antibot` field;
 `Not classified` means the fixture carries no `antibot` value, not that the site is unprotected.
 
-Vendor spread: Akamai Bot Manager 23, DataDome 20, Cloudflare 14, AWS WAF 11, In-house / custom 10,
-PerimeterX / HUMAN 6, Kasada 3, F5 / Shape 1, Fastly Bot Management 1, Imperva Incapsula 1, Knownsec
-Jiasule 1, Temu (in-house) 1, Ticketmaster (in-house) 1, Not classified 7.
+Vendor spread: Akamai Bot Manager 24, DataDome 19, Cloudflare 15, AWS WAF 11, In-house / custom 11,
+PerimeterX / HUMAN 6, Kasada 4, F5 / Shape 1, Fastly Bot Management 1, Imperva Incapsula 1, Knownsec
+Jiasule 1, Temu (in-house) 1, Ticketmaster (in-house) 1, Not classified 4.
 
 Industry spread: Retail & ecommerce 19, Fashion & luxury 12, Reviews & local 9, Travel 9, Marketplaces &
 classifieds 8, Social media 7, News & finance 7, Real estate 7, Jobs & hiring 5, Grocery & food 4,
 Tickets & events 4, Gaming & betting 3, Search engines 3, Developer & research 1, Government 1, Health &
 pharmacy 1.
 
-From the December 2026 run, new targets are chosen for buyer relevance and difficulty. The candidate list
-is fixed before the trial. A candidate qualifies when String and the three next-ranked providers together
-pass at most 12 of 20 attempts and at least one of them passes 3 of 5. Each addition replaces a target
-that all four passed 5 of 5 in the previous run, least buyer-relevant first, unless that would leave an
-industry with no targets. A candidate is held when its page cannot be tested fairly. For December, Weibo
-was held because its result depended on whether an adapter turns rendering on, and Tesco because its URL
-was being moved.
+From the December 2026 run, new targets are chosen for buyer relevance and difficulty. Each candidate
+list is fixed before its trial. A candidate qualifies when String and the three next-ranked providers
+together pass at most 12 of 20 attempts and at least one of them passes 3 of 5.
+
+December had two fixed lists of candidate sites. Three targets were added from the first; each replaced
+a target that all four providers had passed 5 of 5 in the previous run, least buyer-relevant first. The
+second list, 19 sites picked to widen protection coverage, added none: 17 passed more than 12 of 20
+attempts and two were held.
+
+Starting with the second list, a removal must be a target that String passed 5 of 5 and that passed at
+least 75% of attempts across every provider in the previous run, highest pass rate first. Protections
+with more than 20 targets go first, and no industry may be left empty. No target has been removed under
+this rule yet.
+
+The coverage goals are at least 3 targets each for Akamai, DataDome, Cloudflare, AWS WAF, PerimeterX,
+Kasada and Imperva, 2 for F5, at most 20 for any one protection, and at least 6 targets that stack two
+protections. A goal is left unmet rather than filled with an easy site. Imperva, F5, the limit of 20
+(Akamai) and stacked protections are unmet today.
+
+A candidate is held when its page cannot be tested fairly. For December, Weibo, Albertsons and Pokémon
+Center were held because the result could depend on whether an adapter turns rendering on, and Tesco
+because its URL was being moved.
 
 This list is the set for the December 2026 run. The November 20 results above used the previous set, which
 is in that run's results file.
@@ -296,13 +311,13 @@ is in that run's results file.
 | 34 | mouser | www.mouser.com | [link](https://www.mouser.com/ProductDetail/DFRobot/FIT1030?qs=6avfeC6zeS76UUpWZZX%252B0w%3D%3D) | Retail & ecommerce | Akamai Bot Manager |
 | 35 | nytimes | www.nytimes.com | [link](https://www.nytimes.com/live/2026/04/07/world/iran-war-trump-news) | News & finance | DataDome |
 | 36 | ralphlauren | www.ralphlauren.com | [link](https://www.ralphlauren.com/men-clothing-button-down-shirts/garment-dyed-oxford-shirt/460022.html) | Fashion & luxury | PerimeterX / HUMAN |
-| 37 | realtor | www.realtor.com | [link](https://www.realtor.com/realestateandhomes-search/Chicago_IL) | Real estate | AWS WAF |
+| 37 | realtor | www.realtor.com | [link](https://www.realtor.com/realestateandhomes-search/Chicago_IL) | Real estate | Kasada |
 | 38 | tripadvisor | www.tripadvisor.com | [link](https://www.tripadvisor.com/Hotels-g35805-Chicago_Illinois-Hotels.html) | Travel | DataDome |
 | 39 | wsj | www.wsj.com | [link](https://www.wsj.com/livecoverage/iran-war-2026-trump-deadline-latest-news) | News & finance | DataDome |
 | 40 | epicgames | store.epicgames.com | [link](https://store.epicgames.com/en-US/) | Gaming & betting | Cloudflare |
 | 41 | reuters | www.reuters.com | [link](https://www.reuters.com/) | News & finance | DataDome |
 | 42 | costco | www.costco.com | [link](https://www.costco.com/laptops.html) | Retail & ecommerce | Kasada |
-| 43 | rvtrader | www.rvtrader.com | [link](https://www.rvtrader.com/) | Marketplaces & classifieds | DataDome |
+| 43 | rvtrader | www.rvtrader.com | [link](https://www.rvtrader.com/) | Marketplaces & classifieds | AWS WAF |
 | 44 | ebay | www.ebay.com | [link](https://www.ebay.com/p/2328090248) | Marketplaces & classifieds | Akamai Bot Manager |
 | 45 | chewy | www.chewy.com | [link](https://www.chewy.com/b/dry-food-294) | Retail & ecommerce | Kasada |
 | 46 | steam | steamcommunity.com | [link](https://steamcommunity.com/market/) | Gaming & betting | In-house / custom |
@@ -332,13 +347,13 @@ is in that run's results file.
 | 70 | Yahoo Finance | finance.yahoo.com | [link](https://finance.yahoo.com/quote/AAPL/) | News & finance | Not classified |
 | 71 | DigiKey | www.digikey.com | [link](https://www.digikey.com/en/products/detail/texas-instruments/NE555P/277057) | Retail & ecommerce | Cloudflare |
 | 72 | compass | www.compass.com | [link](https://www.compass.com/homes-for-sale/chicago-il/) | Real estate | AWS WAF |
-| 73 | Instacart | www.instacart.com | [link](https://www.instacart.com/store/costco/storefront) | Grocery & food | Not classified |
+| 73 | Instacart | www.instacart.com | [link](https://www.instacart.com/store/costco/storefront) | Grocery & food | AWS WAF |
 | 74 | Pinterest | www.pinterest.com | [link](https://www.pinterest.com/nasa/) | Social media | In-house / custom |
 | 75 | ZipRecruiter | www.ziprecruiter.com | [link](https://www.ziprecruiter.com/Jobs/Software-Engineer) | Jobs & hiring | Cloudflare |
 | 76 | imdb | www.imdb.com | [link](https://www.imdb.com/chart/top/) | Reviews & local | AWS WAF |
-| 77 | Idealista | www.idealista.com | [link](https://www.idealista.com/venta-viviendas/madrid-madrid/) | Real estate | DataDome |
+| 77 | Idealista | www.idealista.com | [link](https://www.idealista.com/venta-viviendas/madrid-madrid/) | Real estate | Cloudflare |
 | 78 | Leboncoin | www.leboncoin.fr | [link](https://www.leboncoin.fr/c/voitures) | Marketplaces & classifieds | DataDome |
-| 79 | StubHub | www.stubhub.com | [link](https://www.stubhub.com/taylor-swift-tickets) | Tickets & events | AWS WAF |
+| 79 | StubHub | www.stubhub.com | [link](https://www.stubhub.com/taylor-swift-tickets) | Tickets & events | DataDome |
 | 80 | Skyscanner | www.skyscanner.net | [link](https://www.skyscanner.net/transport/flights/nyca/lond/) | Travel | PerimeterX / HUMAN |
 | 81 | Congress.gov | www.congress.gov | [link](https://www.congress.gov/bill/117th-congress/house-bill/3684) | Government | Cloudflare |
 | 82 | binance | www.binance.com | [link](https://www.binance.com/en/markets/overview) | News & finance | AWS WAF |
@@ -347,7 +362,7 @@ is in that run's results file.
 | 85 | Zoopla | www.zoopla.co.uk | [link](https://www.zoopla.co.uk/for-sale/property/london/) | Real estate | Cloudflare |
 | 86 | Trustpilot | www.trustpilot.com | [link](https://www.trustpilot.com/review/amazon.com) | Reviews & local | AWS WAF |
 | 87 | Yellow Pages | www.yellowpages.com | [link](https://www.yellowpages.com/chicago-il/restaurants) | Reviews & local | Cloudflare |
-| 88 | Kayak | www.kayak.com | [link](https://www.kayak.com/flights/NYC-CHI) | Travel | Not classified |
+| 88 | Kayak | www.kayak.com | [link](https://www.kayak.com/flights/NYC-CHI) | Travel | In-house / custom |
 | 89 | opentable | www.opentable.com | [link](https://www.opentable.com/metro/chicago-restaurants) | Reviews & local | Akamai Bot Manager |
 | 90 | temu | www.temu.com | [link](https://www.temu.com/60w-fast-charging-usb-to-type-c-cable-high-speed-data-sync-for-iphone-15-16-for--pro-for-ipad-for-samsung-for-xiaomi-other-devices-g-605554969821574.html) | Retail & ecommerce | Temu (in-house) |
 | 91 | marriott | www.marriott.com | [link](https://www.marriott.com/en-us/hotels/nycmm-new-york-marriott-marquis/overview/) | Travel | Akamai Bot Manager |
@@ -359,7 +374,7 @@ is in that run's results file.
 | 97 | github | github.com | [link](https://github.com/facebook/react) | Developer & research | Not classified |
 | 98 | fang.com | sh.esf.fang.com | [link](https://sh.esf.fang.com/) | Real estate | Knownsec Jiasule |
 | 99 | baidu | www.baidu.com | [link](https://www.baidu.com/s?wd=openai) | Search engines | In-house / custom |
-| 100 | buybuybaby | buybuybaby.bedbathandbeyond.com | [link](https://buybuybaby.bedbathandbeyond.com/Baby/Cloud-Muslin-Sage-WHite-5pc-Bedding-Set-Levtex-Baby/43435980/product.html) | Retail & ecommerce | Not classified |
+| 100 | buybuybaby | buybuybaby.bedbathandbeyond.com | [link](https://buybuybaby.bedbathandbeyond.com/Baby/Cloud-Muslin-Sage-WHite-5pc-Bedding-Set-Levtex-Baby/43435980/product.html) | Retail & ecommerce | Akamai Bot Manager |
 
 ## License
 
