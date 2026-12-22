@@ -69,10 +69,10 @@ export const WEB_ACCESS_ALL_TESTS: WebAccessTestConfig[] = [
   },
   {
     name: "saksfifthavenue",
-    url: "https://www.saksfifthavenue.com/product/loewe-striped-slim-zip-front-top-0400026423433.html",
+    url: "https://www.saksfifthavenue.com/product/polo-ralph-lauren-classic-cotton-poplin-sport-shirt-0400027276913.html",
     antibot: "datadome",
     industry: "Fashion & luxury",
-    containsText: "LOEWE's long-sleeve top features a staggered stripe print",
+    containsText: "This Classic Sport shirt from Polo Ralph Lauren, crafted of cotton poplin",
   },
   {
     name: "neimanmarcus",
@@ -208,11 +208,11 @@ export const WEB_ACCESS_ALL_TESTS: WebAccessTestConfig[] = [
     containsText: "Telefon mobil Apple iPhone 17, 256GB, 5G, Black",
   },
   {
-    name: "transat",
-    url: "https://www.transat.com/en-CA",
-    antibot: "incapsula",
+    name: "traveloka",
+    url: "https://www.traveloka.com/en-id/hotel/indonesia/region/bali-102746",
+    antibot: "aws-waf",
     industry: "Travel",
-    containsText: "Why travel with us?",
+    containsText: "What are the prices of hotels in Bali?",
   },
   {
     name: "indeed",
@@ -314,10 +314,10 @@ export const WEB_ACCESS_ALL_TESTS: WebAccessTestConfig[] = [
   },
   {
     name: "ebay",
-    url: "https://www.ebay.com/itm/227305215584",
+    url: "https://www.ebay.com/p/2328090248",
     antibot: "akamai",
     industry: "Marketplaces & classifieds",
-    containsText: "PNY GeForce RTX 4090 XLR8 Epic-X RGB OC 24GB GDDR6X GPU - Gaming Graphic Cards",
+    containsText: "PNY GeForce RTX 4090 XLR8 Gaming VERTO EPIC-X RGB OC Triple Fan 24GB GDDR6X Graphics Card",
   },
   {
     name: "chewy",
@@ -366,7 +366,7 @@ export const WEB_ACCESS_ALL_TESTS: WebAccessTestConfig[] = [
     url: "https://www.tesla.com/modely",
     antibot: "akamai",
     industry: "Retail & ecommerce",
-    containsText: "Electric Midsize SUV",
+    containsText: "Range added in 15 minutes is based on vehicle efficiency",
   },
   {
     name: "att",
@@ -686,17 +686,19 @@ export const WEB_ACCESS_ALL_TESTS: WebAccessTestConfig[] = [
     containsText: "The library for web and native user interfaces",
   },
   {
-    name: "stackoverflow",
-    url: "https://stackoverflow.com/questions/11227809/why-is-processing-a-sorted-array-faster-than-processing-an-unsorted-array",
-    antibot: "cloudflare",
-    industry: "Developer & research",
-    containsText: "Why is conditional processing of a sorted array faster",
+    name: "fang.com",
+    url: "https://sh.esf.fang.com/",
+    antibot: "jiasule",
+    industry: "Real estate",
+    // The page is GBK-encoded, so match ASCII markup that survives a UTF-8 decode.
+    containsText: "shop_list",
   },
   {
-    name: "arxiv",
-    url: "https://arxiv.org/abs/1706.03762",
-    industry: "Developer & research",
-    containsText: "Computer Science > Computation and Language",
+    name: "baidu",
+    url: "https://www.baidu.com/s?wd=openai",
+    antibot: "custom",
+    industry: "Search engines",
+    containsText: "openai_百度搜索",
   },
   {
     name: "buybuybaby",
