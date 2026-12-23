@@ -90,7 +90,7 @@ export function formatComparisonTable(runs: ProviderRun[], noSuccessfulProviderL
     .map((r) => {
       const avgLatency = comparisonAverageLatencyMs(r.result, comparisonResults, noSuccessfulProviderLatencyMs);
       return [
-        r.provider,
+        r.result.stoppedReason ? `${r.provider} (incomplete)` : r.provider,
         pct(r.result.overallSuccessRate),
         secs(avgLatency),
         `${r.result.successfulRequests}/${r.result.totalRequests}`

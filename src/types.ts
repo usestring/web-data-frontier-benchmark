@@ -1,3 +1,5 @@
+import type { HealthCheckConfig } from "./health.js";
+
 /** A web access / scrape API provider the benchmark can exercise. */
 export interface Provider {
   /** Short identifier, used on the CLI (`--providers`) and in output. */
@@ -61,6 +63,10 @@ export interface WebAccessBenchmarkResult {
   successfulRequests: number;
   overallSuccessRate: number;
   results: WebAccessAggregatedResult[];
+  /** Attempts made while the provider was not answering at all, discarded and made again. */
+  redoneAttempts?: number;
+  /** Set when the run was cut short because the provider stopped answering. Its score is not comparable. */
+  stoppedReason?: string;
 }
 
 /** Benchmark suite configuration */
@@ -72,6 +78,8 @@ export interface WebAccessBenchmarkConfig {
   /** How many providers to benchmark simultaneously. */
   providerConcurrency: number;
   delayBetweenRequestsMs: number;
+  /** Tell a provider outage from blocked targets. Off unless set; the CLI sets it. */
+  healthCheck?: HealthCheckConfig;
 }
 
 /** Function that executes a single request and returns the result */

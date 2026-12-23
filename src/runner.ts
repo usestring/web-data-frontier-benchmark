@@ -1,4 +1,5 @@
 import { normalizeBody, validateResponse } from "./check.js";
+import { checkProvider } from "./health.js";
 import type {
   AttemptResult,
   Provider,
@@ -50,31 +51,6 @@ export function makeExecutor(provider: Provider): RequestExecutorFn {
   };
 }
 
-/** Limits parallel requests to avoid overwhelming target servers and getting rate-limited */
-async function runWithConcurrency<T, R>(
-  items: T[],
-  concurrency: number,
-  delayMs: number,
-  fn: (item: T) => Promise<R>
-): Promise<R[]> {
-  const results: R[] = [];
-  let index = 0;
-
-  async function worker(): Promise<void> {
-    while (index < items.length) {
-      const currentIndex = index++;
-      const item = items[currentIndex];
-      if (delayMs > 0) await sleep(delayMs);
-      const result = await fn(item);
-      results.push(result);
-    }
-  }
-
-  const workerCount = Math.min(concurrency, items.length);
-  await Promise.all(Array.from({ length: workerCount }, () => worker()));
-  return results;
-}
-
 /** Consolidates per-attempt data into a single result per test for easier comparison */
 function aggregateTestResults(test: WebAccessTestConfig, attempts: AttemptResult[]): WebAccessAggregatedResult {
   const successCount = attempts.filter((a) => a.success).length;
@@ -119,14 +95,73 @@ export async function runWebAccessBenchmarkSuite(
     resultsByTest.set(test.name, []);
   }
 
-  await runWithConcurrency(tasks, concurrency, delayBetweenRequestsMs, async (task) => {
-    const result = await executeRequest(task.test, timeoutMs, task.attemptIndex);
-    resultsByTest.get(task.test.name)!.push(result);
-    const status = result.success ? "✓" : "✗";
-    const detail = result.errorMessage ? ` (${result.errorMessage})` : "";
-    console.log(`  ${status} ${label}/${task.test.name} #${task.attemptIndex + 1} ${result.latencyMs}ms${detail}`);
-    return result;
-  });
+  const health = config.healthCheck;
+  /** Failures since the last pass or healthy control page, in completion order. */
+  let streak: { task: TestAttemptTask; result: AttemptResult }[] = [];
+  let checking: Promise<void> | undefined;
+  let stoppedReason: string | undefined;
+  let redoneAttempts = 0;
+  let recoveries = 0;
+
+  const check = async (): Promise<void> => {
+    const { outcome, lastError } = await checkProvider(
+      executeRequest,
+      timeoutMs,
+      health!,
+      (message) => console.log(`  - ${label}: ${message}`),
+      sleep
+    );
+    if (outcome === "down") {
+      stoppedReason = `it could not fetch the control page (${lastError})`;
+    } else if (outcome === "recovered") {
+      if (++recoveries > health!.maxRecoveries) {
+        stoppedReason = `it stopped answering ${recoveries} times`;
+        return;
+      }
+      console.log(`  - ${label}: answering again; redoing ${streak.length} attempts`);
+      for (const { task, result } of streak) {
+        const attempts = resultsByTest.get(task.test.name)!;
+        attempts.splice(attempts.indexOf(result), 1);
+        tasks.push(task);
+      }
+      redoneAttempts += streak.length;
+    }
+    streak = [];
+  };
+  /** One check at a time; every worker waits for it before taking more work. */
+  const startCheck = (): Promise<void> =>
+    (checking ??= check().finally(() => {
+      checking = undefined;
+    }));
+
+  let nextTask = 0;
+  const worker = async (): Promise<void> => {
+    while (!stoppedReason) {
+      if (checking) await checking;
+      if (stoppedReason || nextTask >= tasks.length) return;
+      const task = tasks[nextTask++];
+      if (delayBetweenRequestsMs > 0) await sleep(delayBetweenRequestsMs);
+      const result = await executeRequest(task.test, timeoutMs, task.attemptIndex);
+      resultsByTest.get(task.test.name)!.push(result);
+      const status = result.success ? "✓" : "✗";
+      const detail = result.errorMessage ? ` (${result.errorMessage})` : "";
+      console.log(`  ${status} ${label}/${task.test.name} #${task.attemptIndex + 1} ${result.latencyMs}ms${detail}`);
+
+      if (result.success) streak = [];
+      else streak.push({ task, result });
+      if (health && streak.length >= health.streak && new Set(streak.map((f) => f.task.test.name)).size >= health.targets) {
+        await startCheck();
+      }
+    }
+  };
+  const runWorkers = () => Promise.all(Array.from({ length: Math.min(concurrency, tasks.length) }, () => worker()));
+
+  await runWorkers();
+  // An account can also fail in the last few attempts, which are too few to trigger the check above.
+  while (health && !stoppedReason && streak.length >= health.trailing) {
+    await startCheck();
+    await runWorkers();
+  }
 
   const aggregatedResults: WebAccessAggregatedResult[] = [];
   let totalSuccesses = 0;
@@ -134,6 +169,8 @@ export async function runWebAccessBenchmarkSuite(
 
   for (const test of testArray) {
     const attempts = resultsByTest.get(test.name)!;
+    // Only a stopped run leaves targets without attempts.
+    if (attempts.length === 0) continue;
     const aggregated = aggregateTestResults(test, attempts);
     aggregatedResults.push(aggregated);
     totalSuccesses += aggregated.successCount;
@@ -145,6 +182,8 @@ export async function runWebAccessBenchmarkSuite(
     totalRequests,
     successfulRequests: totalSuccesses,
     overallSuccessRate: totalRequests > 0 ? totalSuccesses / totalRequests : 0,
-    results: aggregatedResults
+    results: aggregatedResults,
+    ...(redoneAttempts > 0 ? { redoneAttempts } : {}),
+    ...(stoppedReason ? { stoppedReason } : {})
   };
 }
