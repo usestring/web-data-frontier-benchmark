@@ -266,7 +266,7 @@ export const WEB_ACCESS_ALL_TESTS: WebAccessTestConfig[] = [
   {
     name: "realtor",
     url: "https://www.realtor.com/realestateandhomes-search/Chicago_IL",
-    antibot: "aws-waf",
+    antibot: "kasada",
     industry: "Real estate",
     containsText: "Chicago, IL homes for sale",
   },
@@ -308,7 +308,7 @@ export const WEB_ACCESS_ALL_TESTS: WebAccessTestConfig[] = [
   {
     name: "rvtrader",
     url: "https://www.rvtrader.com/",
-    antibot: "datadome",
+    antibot: "aws-waf",
     industry: "Marketplaces & classifieds",
     containsText: "Motorhomes &amp; Campers for Sale",
   },
@@ -369,11 +369,11 @@ export const WEB_ACCESS_ALL_TESTS: WebAccessTestConfig[] = [
     containsText: "Range added in 15 minutes is based on vehicle efficiency",
   },
   {
-    name: "att",
-    url: "https://www.att.com/buy/phones/samsung-galaxy-s26-ultra.html",
-    antibot: "akamai",
+    name: "pokemoncenter",
+    url: "https://www.pokemoncenter.com/category/plush",
+    antibot: "incapsula",
     industry: "Retail & ecommerce",
-    containsText: "Samsung Galaxy S26 Ultra",
+    containsText: "Snorlax Comfy Friends Plush",
   },
   {
     name: "walgreens",
@@ -517,6 +517,7 @@ export const WEB_ACCESS_ALL_TESTS: WebAccessTestConfig[] = [
   {
     name: "Instacart",
     url: "https://www.instacart.com/store/costco/storefront",
+    antibot: "aws-waf",
     industry: "Grocery & food",
     containsText: "Costco",
   },
@@ -544,7 +545,7 @@ export const WEB_ACCESS_ALL_TESTS: WebAccessTestConfig[] = [
   {
     name: "Idealista",
     url: "https://www.idealista.com/venta-viviendas/madrid-madrid/",
-    antibot: "datadome",
+    antibot: "cloudflare",
     industry: "Real estate",
     containsText: "Madrid",
   },
@@ -558,7 +559,7 @@ export const WEB_ACCESS_ALL_TESTS: WebAccessTestConfig[] = [
   {
     name: "StubHub",
     url: "https://www.stubhub.com/taylor-swift-tickets",
-    antibot: "aws-waf",
+    antibot: "datadome",
     industry: "Tickets & events",
     containsText: "Taylor Swift",
   },
@@ -621,6 +622,7 @@ export const WEB_ACCESS_ALL_TESTS: WebAccessTestConfig[] = [
   {
     name: "Kayak",
     url: "https://www.kayak.com/flights/NYC-CHI",
+    antibot: "custom",
     industry: "Travel",
     containsText: "Cheap Flights",
   },
@@ -703,6 +705,7 @@ export const WEB_ACCESS_ALL_TESTS: WebAccessTestConfig[] = [
   {
     name: "buybuybaby",
     url: "https://buybuybaby.bedbathandbeyond.com/Baby/Cloud-Muslin-Sage-WHite-5pc-Bedding-Set-Levtex-Baby/43435980/product.html",
+    antibot: "akamai",
     industry: "Retail & ecommerce",
     containsText: "Cloud Muslin Sage/WHite 5pc Bedding Set - Levtex Baby",
   },
