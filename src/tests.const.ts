@@ -191,7 +191,8 @@ export const WEB_ACCESS_ALL_TESTS: WebAccessTestConfig[] = [
     url: "https://www.ysl.com/en-us/shop-women/handbags",
     antibot: "akamai",
     industry: "Fashion & luxury",
-    containsText: "HANDBAGS",
+    // A bag line linked from the page. The word in the URL would also match a block page that repeats the URL.
+    containsText: "SHOPPING SAINT LAURENT",
   },
   {
     name: "zoominfo",
@@ -505,7 +506,8 @@ export const WEB_ACCESS_ALL_TESTS: WebAccessTestConfig[] = [
     url: "https://www.digikey.com/en/products/detail/texas-instruments/NE555P/277057",
     antibot: "cloudflare",
     industry: "Retail & ecommerce",
-    containsText: "NE555",
+    // DigiKey's own part number. The manufacturer's part number is in the URL.
+    containsText: "296-NE555P-ND",
   },
   {
     name: "compass",
@@ -645,7 +647,8 @@ export const WEB_ACCESS_ALL_TESTS: WebAccessTestConfig[] = [
     url: "https://www.marriott.com/en-us/hotels/nycmm-new-york-marriott-marquis/overview/",
     antibot: "akamai",
     industry: "Travel",
-    containsText: "Renaissance New York Chelsea Hotel",
+    // This URL serves the Renaissance New York Chelsea Hotel, whatever its slug says. The address is not in the title.
+    containsText: "112 West 25th Street",
   },
   {
     name: "kroger",
@@ -680,7 +683,8 @@ export const WEB_ACCESS_ALL_TESTS: WebAccessTestConfig[] = [
     name: "bing",
     url: "https://www.bing.com/search?q=openai",
     industry: "Search engines",
-    containsText: "openai - Search",
+    // Shown on the first result. The page title changes with the visitor's language.
+    containsText: "https://openai.com",
   },
   {
     name: "github",
