@@ -43,8 +43,8 @@ export const WEB_ACCESS_ALL_TESTS: WebAccessTestConfig[] = [
     url: "https://www.lowes.com/pd/James-Martin-Vanities-Bristol-72-in-Whitewashed-Walnut-Undermount-Double-Sink-Bathroom-Vanity-with-Eternal-Jasmine-Pearl-Quartz-Top/5013813827",
     antibot: "akamai",
     industry: "Retail & ecommerce",
-    containsText:
-      "James Martin Vanities Bristol 72-in Whitewashed Walnut Undermount Double Sink Bathroom Vanity with Eternal Jasmine Pearl Quartz Top",
+    // Model number. The page heading words the product name differently from its title.
+    containsText: "157-V72-WW-3EJP",
   },
   {
     name: "heb",
@@ -69,10 +69,10 @@ export const WEB_ACCESS_ALL_TESTS: WebAccessTestConfig[] = [
   },
   {
     name: "saksfifthavenue",
-    url: "https://www.saksfifthavenue.com/product/loewe-striped-slim-zip-front-top-0400026423433.html",
+    url: "https://www.saksfifthavenue.com/product/polo-ralph-lauren-classic-cotton-poplin-sport-shirt-0400027276913.html",
     antibot: "datadome",
     industry: "Fashion & luxury",
-    containsText: "LOEWE's long-sleeve top features a staggered stripe print",
+    containsText: "This Classic Sport shirt from Polo Ralph Lauren, crafted of cotton poplin",
   },
   {
     name: "neimanmarcus",
@@ -208,11 +208,11 @@ export const WEB_ACCESS_ALL_TESTS: WebAccessTestConfig[] = [
     containsText: "Telefon mobil Apple iPhone 17, 256GB, 5G, Black",
   },
   {
-    name: "transat",
-    url: "https://www.transat.com/en-CA",
-    antibot: "incapsula",
+    name: "traveloka",
+    url: "https://www.traveloka.com/en-id/hotel/indonesia/region/bali-102746",
+    antibot: "aws-waf",
     industry: "Travel",
-    containsText: "Why travel with us?",
+    containsText: "What are the prices of hotels in Bali?",
   },
   {
     name: "indeed",
@@ -266,7 +266,7 @@ export const WEB_ACCESS_ALL_TESTS: WebAccessTestConfig[] = [
   {
     name: "realtor",
     url: "https://www.realtor.com/realestateandhomes-search/Chicago_IL",
-    antibot: "aws-waf",
+    antibot: "kasada",
     industry: "Real estate",
     containsText: "Chicago, IL homes for sale",
   },
@@ -308,16 +308,16 @@ export const WEB_ACCESS_ALL_TESTS: WebAccessTestConfig[] = [
   {
     name: "rvtrader",
     url: "https://www.rvtrader.com/",
-    antibot: "datadome",
+    antibot: "aws-waf",
     industry: "Marketplaces & classifieds",
     containsText: "Motorhomes &amp; Campers for Sale",
   },
   {
     name: "ebay",
-    url: "https://www.ebay.com/itm/227305215584",
+    url: "https://www.ebay.com/p/2328090248",
     antibot: "akamai",
     industry: "Marketplaces & classifieds",
-    containsText: "PNY GeForce RTX 4090 XLR8 Epic-X RGB OC 24GB GDDR6X GPU - Gaming Graphic Cards",
+    containsText: "PNY GeForce RTX 4090 XLR8 Gaming VERTO EPIC-X RGB OC Triple Fan 24GB GDDR6X Graphics Card",
   },
   {
     name: "chewy",
@@ -366,14 +366,14 @@ export const WEB_ACCESS_ALL_TESTS: WebAccessTestConfig[] = [
     url: "https://www.tesla.com/modely",
     antibot: "akamai",
     industry: "Retail & ecommerce",
-    containsText: "Electric Midsize SUV",
+    containsText: "Available With Every Model Y",
   },
   {
-    name: "att",
-    url: "https://www.att.com/buy/phones/samsung-galaxy-s26-ultra.html",
-    antibot: "akamai",
+    name: "pokemoncenter",
+    url: "https://www.pokemoncenter.com/category/plush",
+    antibot: "incapsula",
     industry: "Retail & ecommerce",
-    containsText: "Samsung Galaxy S26 Ultra",
+    containsText: "Snorlax Comfy Friends Plush",
   },
   {
     name: "walgreens",
@@ -512,11 +512,12 @@ export const WEB_ACCESS_ALL_TESTS: WebAccessTestConfig[] = [
     url: "https://www.compass.com/homes-for-sale/chicago-il/",
     antibot: "aws-waf",
     industry: "Real estate",
-    containsText: "Discover Your Perfect Home",
+    containsText: "Chicago is a vibrant, world-class city offering both urban excitement and Midwestern appeal",
   },
   {
     name: "Instacart",
     url: "https://www.instacart.com/store/costco/storefront",
+    antibot: "aws-waf",
     industry: "Grocery & food",
     containsText: "Costco",
   },
@@ -544,7 +545,7 @@ export const WEB_ACCESS_ALL_TESTS: WebAccessTestConfig[] = [
   {
     name: "Idealista",
     url: "https://www.idealista.com/venta-viviendas/madrid-madrid/",
-    antibot: "datadome",
+    antibot: "cloudflare",
     industry: "Real estate",
     containsText: "Madrid",
   },
@@ -558,7 +559,7 @@ export const WEB_ACCESS_ALL_TESTS: WebAccessTestConfig[] = [
   {
     name: "StubHub",
     url: "https://www.stubhub.com/taylor-swift-tickets",
-    antibot: "aws-waf",
+    antibot: "datadome",
     industry: "Tickets & events",
     containsText: "Taylor Swift",
   },
@@ -621,6 +622,7 @@ export const WEB_ACCESS_ALL_TESTS: WebAccessTestConfig[] = [
   {
     name: "Kayak",
     url: "https://www.kayak.com/flights/NYC-CHI",
+    antibot: "custom",
     industry: "Travel",
     containsText: "Cheap Flights",
   },
@@ -650,7 +652,8 @@ export const WEB_ACCESS_ALL_TESTS: WebAccessTestConfig[] = [
     url: "https://www.kroger.com/p/kroger-vitamin-d-whole-milk/0001111041700",
     antibot: "akamai",
     industry: "Grocery & food",
-    containsText: `"upc":"0001111041700"`,
+    // Keep the "UPC: " prefix: the number alone is in the URL, which a block page can repeat.
+    containsText: "UPC: 0001111041700",
   },
   {
     name: "axs",
@@ -686,21 +689,24 @@ export const WEB_ACCESS_ALL_TESTS: WebAccessTestConfig[] = [
     containsText: "The library for web and native user interfaces",
   },
   {
-    name: "stackoverflow",
-    url: "https://stackoverflow.com/questions/11227809/why-is-processing-a-sorted-array-faster-than-processing-an-unsorted-array",
-    antibot: "cloudflare",
-    industry: "Developer & research",
-    containsText: "Why is conditional processing of a sorted array faster",
+    name: "fang.com",
+    url: "https://sh.esf.fang.com/",
+    antibot: "jiasule",
+    industry: "Real estate",
+    // The page is GBK-encoded, so match ASCII markup that survives a UTF-8 decode.
+    containsText: "shop_list",
   },
   {
-    name: "arxiv",
-    url: "https://arxiv.org/abs/1706.03762",
-    industry: "Developer & research",
-    containsText: "Computer Science > Computation and Language",
+    name: "baidu",
+    url: "https://www.baidu.com/s?wd=openai",
+    antibot: "custom",
+    industry: "Search engines",
+    containsText: "openai_百度搜索",
   },
   {
     name: "buybuybaby",
     url: "https://buybuybaby.bedbathandbeyond.com/Baby/Cloud-Muslin-Sage-WHite-5pc-Bedding-Set-Levtex-Baby/43435980/product.html",
+    antibot: "akamai",
     industry: "Retail & ecommerce",
     containsText: "Cloud Muslin Sage/WHite 5pc Bedding Set - Levtex Baby",
   },
