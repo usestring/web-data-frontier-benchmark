@@ -12,6 +12,7 @@
   "scripts": {
     "benchmark": "tsx src/cli.ts",
     "analyze": "tsx src/analyze.ts",
+    "merge": "tsx src/merge.ts",
     "typecheck": "tsc --noEmit",
     "build": "tsc",
     "test": "npm run build && node --test dist/*.test.js",

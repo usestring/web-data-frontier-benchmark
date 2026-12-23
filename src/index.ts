@@ -1,5 +1,7 @@
 export * from "./types.js";
 export { normalizeBody, validateResponse } from "./check.js";
+export { CONTROL_TARGET, DEFAULT_HEALTH_CHECK, type HealthCheckConfig } from "./health.js";
+export { mergeRuns } from "./merge.js";
 export { makeExecutor, runWebAccessBenchmarkSuite } from "./runner.js";
 export { WEB_ACCESS_ALL_TESTS, WEB_ACCESS_BENCHMARK_CONFIG } from "./tests.const.js";
 export { PROVIDERS, getProvider } from "./providers/index.js";
