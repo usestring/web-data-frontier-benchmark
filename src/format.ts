@@ -7,6 +7,13 @@ export interface ProviderRun {
   result: WebAccessBenchmarkResult;
 }
 
+/** One file a merged result set was built from. */
+export interface MergeSource {
+  file: string;
+  generatedAt?: string;
+  providers: string[];
+}
+
 const pct = (n: number): string => `${(n * 100).toFixed(1)}%`;
 const secs = (ms: number): string => `${(ms / 1000).toFixed(2)}s`;
 const P75 = 0.75;
@@ -99,7 +106,10 @@ export function formatComparisonTable(runs: ProviderRun[], noSuccessfulProviderL
 
   const widths = header.map((h, i) => Math.max(h.length, ...rows.map((row) => row[i].length)));
   const divider = widths.map((w) => "-".repeat(w)).join("-+-");
-  return [padRow(header, widths), divider, ...rows.map((row) => padRow(row, widths))].join("\n");
+  const notes = runs
+    .filter((run) => run.result.discardedAttempts?.length)
+    .map((run) => `${run.provider}: ${run.result.discardedAttempts!.length} attempts made again after an outage`);
+  return [padRow(header, widths), divider, ...rows.map((row) => padRow(row, widths)), ...(notes.length ? ["", ...notes] : [])].join("\n");
 }
 
 /** Per-test breakdown for a single provider. */
@@ -144,9 +154,10 @@ export function saveComparisonReport(report: string, outPath: string): void {
 }
 
 /** Persist the full structured results (every attempt) for later analysis. */
-export function saveResultsJSON(runs: ProviderRun[], outPath: string): void {
+export function saveResultsJSON(runs: ProviderRun[], outPath: string, mergedFrom?: MergeSource[]): void {
   const payload = {
     generatedAt: new Date().toISOString(),
+    ...(mergedFrom ? { mergedFrom } : {}),
     providers: runs.map((r) => ({ provider: r.provider, ...r.result }))
   };
   writeOutput(outPath, JSON.stringify(payload, null, 2));

@@ -204,14 +204,18 @@ runs before their addition can be accepted.
   target's own. The Actor exposes no stealth setting: all fetches go through Apify Proxy's Unblocker group,
   which escalates to browser rendering on its own when a site needs it.
 - Each attempt is a single request to the provider's fetch API: no client-side retries and no browser
-  sessions driven over CDP. See [CONTRIBUTING.md](CONTRIBUTING.md#what-an-adapter-may-do).
-- After 15 failures in a row across at least 3 targets, or 5 at the end of a run, the runner fetches
-  `https://example.com/` through that provider. If it works, the failures stand. If it fails twice, the provider
-  is down for us, so the runner waits (1, 2, 4, then 8 minutes) and tries it again. Once it works, the failures
-  from that streak are discarded and made again, and the results file records how many (`redoneAttempts`). The
-  same rule applies to every provider.
-- A provider that stays down is left out of the results, its attempts are saved to `<out>.stopped.json`, and the
-  CLI exits 1. After fixing it, rerun it alone and combine the files with
+  sessions driven over CDP. The one exception is an outage, described below. See [CONTRIBUTING.md](CONTRIBUTING.md#what-an-adapter-may-do).
+- Attempts run in rounds: one at every target, then the next round. Runs before December 2026 made all attempts
+  at one target back to back.
+- Before a run, the CLI fetches `https://example.com/` through every provider and refuses to start if one fails.
+- After 15 failures in a row across at least 3 targets, or 5 at the end of a run, the runner lets running
+  requests finish and fetches that page again through the provider. If it works, the failures stand. If it fails
+  twice, the provider is down for us, so the runner waits (1, 2, 4, then 8 minutes) and tries it again. Once it
+  works, every failure since the streak began is made again and only the new attempt counts. The replaced failures
+  are kept in the results file (`discardedAttempts`) and counted in the report. The same rule applies to every
+  provider.
+- A provider that stays down, or goes down more than 5 times, is left out of the results, its attempts are saved to
+  `<out>.stopped.json`, and the CLI exits 1. After fixing it, rerun it alone and combine the files with
   `npm run merge -- <results.json> <rerun.json> --out <merged.json>`, which rescores every provider together.
 - All requests carry a per-attempt timeout (default 90s). The runner enforces it with an `AbortController`;
   adapters built on an SDK that takes no signal pass the same value as a client-side socket deadline instead.

@@ -4,7 +4,7 @@ import { rmSync } from "node:fs";
 import { formatComparisonReport, saveComparisonReport, saveResultsJSON, type ProviderRun } from "./format.js";
 import { PROVIDERS } from "./providers/index.js";
 import { makeRecordingExecutor } from "./failures.js";
-import { DEFAULT_HEALTH_CHECK } from "./health.js";
+import { CONTROL_TARGET, DEFAULT_HEALTH_CHECK } from "./health.js";
 import { makeExecutor, runWebAccessBenchmarkSuite } from "./runner.js";
 import { WEB_ACCESS_ALL_TESTS, WEB_ACCESS_BENCHMARK_CONFIG } from "./tests.const.js";
 import type { Provider, WebAccessBenchmarkConfig, WebAccessTestConfig } from "./types.js";
@@ -117,6 +117,25 @@ function defaultReportPath(resultsPath: string): string {
   return extension ? `${resultsPath.slice(0, -extension.length)}.txt` : `${resultsPath}.txt`;
 }
 
+/** 429 answers from one provider that are worth a look before its score is published. */
+const THROTTLE_WARNING = 15;
+
+/** Fetches the control page through every provider, four at a time, trying each twice. */
+async function failingControlPage(providers: Provider[], timeoutMs: number): Promise<string[]> {
+  const failed: string[] = [];
+  const queue = [...providers];
+  const worker = async (): Promise<void> => {
+    for (let provider = queue.shift(); provider; provider = queue.shift()) {
+      const execute = makeExecutor(provider);
+      let result = await execute(CONTROL_TARGET, timeoutMs);
+      if (!result.success) result = await execute(CONTROL_TARGET, timeoutMs);
+      if (!result.success) failed.push(`${provider.name}: ${result.errorMessage}`);
+    }
+  };
+  await Promise.all(Array.from({ length: 4 }, () => worker()));
+  return failed;
+}
+
 async function main(): Promise<void> {
   const opts = parseArgs(process.argv.slice(2));
   if (opts.help) {
@@ -152,6 +171,16 @@ async function main(): Promise<void> {
     return;
   }
 
+  if (config.healthCheck) {
+    const failed = await failingControlPage(active, config.timeoutMs);
+    if (failed.length > 0) {
+      for (const line of failed) console.error(line);
+      console.error(`These providers cannot fetch ${CONTROL_TARGET.url}, so nothing was run. Fix them or leave them out with --providers.`);
+      process.exitCode = 1;
+      return;
+    }
+  }
+
   const timestamp = new Date().toISOString().replace(/[:.]/g, "-");
   const outPath = opts.out ?? join("results", `benchmark-${timestamp}.json`);
   const reportPath = opts.reportOut ?? defaultReportPath(outPath);
@@ -177,7 +206,8 @@ async function main(): Promise<void> {
   const completed = runs.filter((run) => !run.result.stoppedReason);
   const stopped = runs.filter((run) => run.result.stoppedReason);
   for (const { provider, result } of completed) {
-    if (result.redoneAttempts) console.log(`\n${provider} stopped answering during the run; ${result.redoneAttempts} attempts were made again.`);
+    const throttled = result.results.flatMap((r) => r.attempts).filter((a) => /\b429\b/.test(a.errorMessage ?? "")).length;
+    if (throttled >= THROTTLE_WARNING) console.warn(`\n${provider} answered 429 on ${throttled} attempts; check its rate limit before publishing.`);
   }
   if (stopped.length > 0) {
     // A stopped provider has no comparable score, so it is saved apart from the results.
@@ -191,6 +221,7 @@ async function main(): Promise<void> {
   }
   if (completed.length === 0) {
     console.error("No provider finished; no results were written.");
+    rmSync(partialPath, { force: true });
     return;
   }
 

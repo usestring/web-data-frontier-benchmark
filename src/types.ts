@@ -42,6 +42,11 @@ export interface AttemptResult {
   traceId?: string;
 }
 
+/** A failure left out of the score because the provider was not answering at all. */
+export interface DiscardedAttempt extends AttemptResult {
+  testName: string;
+}
+
 /** Aggregated results for a web access test */
 export interface WebAccessAggregatedResult {
   testName: string;
@@ -63,8 +68,8 @@ export interface WebAccessBenchmarkResult {
   successfulRequests: number;
   overallSuccessRate: number;
   results: WebAccessAggregatedResult[];
-  /** Attempts made while the provider was not answering at all, discarded and made again. */
-  redoneAttempts?: number;
+  /** Failures from outages the provider recovered from. Each was made again, and only the new attempt counts. */
+  discardedAttempts?: DiscardedAttempt[];
   /** Set when the run was cut short because the provider stopped answering. Its score is not comparable. */
   stoppedReason?: string;
 }

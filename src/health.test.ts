@@ -41,7 +41,7 @@ test("blocked targets are scored as failures when the control page works", async
   assert.equal(result.totalRequests, 50);
   assert.equal(result.successfulRequests, 0);
   assert.equal(result.stoppedReason, undefined);
-  assert.equal(result.redoneAttempts, undefined);
+  assert.equal(result.discardedAttempts, undefined);
 });
 
 test("a provider that stays down is stopped", async () => {
@@ -69,9 +69,38 @@ for (const concurrency of [1, 2, 7]) {
     assert.equal(result.totalRequests, 50);
     assert.equal(result.successfulRequests, 50);
     assert.ok(result.results.every((r) => r.totalAttempts === 5));
-    assert.ok((result.redoneAttempts ?? 0) >= 15);
+    assert.ok((result.discardedAttempts?.length ?? 0) >= 15);
   });
 }
+
+test("a request sent before an outage that passes during it does not hide the outage", async () => {
+  // Everything after the slow first request fails until the control page has failed twice.
+  let sent = 0;
+  let controls = 0;
+  const result = await runWebAccessBenchmarkSuite(
+    tests,
+    async (target) => {
+      const fail = { success: false, latencyMs: 1, errorMessage: "connection closed" };
+      const pass = { success: true, latencyMs: 1 };
+      if (target === CONTROL_TARGET) return controls++ < 2 ? fail : pass;
+      if (sent++ === 0) {
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        return pass;
+      }
+      return controls < 3 ? fail : pass;
+    },
+    { attemptsPerTest: 5, timeoutMs: 1_000, concurrency: 2, providerConcurrency: 1, delayBetweenRequestsMs: 0, healthCheck },
+    "fake"
+  );
+  assert.equal(result.discardedAttempts?.length, 15);
+  assert.equal(result.successfulRequests, 50);
+});
+
+test("attempts run in rounds over all targets", async () => {
+  const order: string[] = [];
+  await run((_, name) => order.push(name) > 0, () => true);
+  assert.deepEqual(order.slice(0, 11), ["t0", "t1", "t2", "t3", "t4", "t5", "t6", "t7", "t8", "t9", "t0"]);
+});
 
 test("an outage in the last few attempts is caught", async () => {
   const { result } = await run((n) => n < 44, () => false);

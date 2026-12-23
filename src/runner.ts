@@ -2,6 +2,7 @@ import { normalizeBody, validateResponse } from "./check.js";
 import { checkProvider } from "./health.js";
 import type {
   AttemptResult,
+  DiscardedAttempt,
   Provider,
   RequestExecutorFn,
   WebAccessAggregatedResult,
@@ -86,9 +87,11 @@ export async function runWebAccessBenchmarkSuite(
     `Starting ${label} benchmark — ${testArray.length} tests × ${attemptsPerTest} attempts (concurrency ${concurrency}, timeout ${timeoutMs}ms)`
   );
 
-  const tasks: TestAttemptTask[] = testArray.flatMap((test) =>
-    Array.from({ length: attemptsPerTest }, (_, i) => ({ test, attemptIndex: i }))
-  );
+  // One attempt at every target, then the next round, so repeated attempts at one target are spread over
+  // the run instead of arriving as a burst.
+  const tasks: TestAttemptTask[] = Array.from({ length: attemptsPerTest }, (_, attemptIndex) =>
+    testArray.map((test) => ({ test, attemptIndex }))
+  ).flat();
 
   const resultsByTest = new Map<string, AttemptResult[]>();
   for (const test of testArray) {
@@ -96,13 +99,19 @@ export async function runWebAccessBenchmarkSuite(
   }
 
   const health = config.healthCheck;
-  /** Failures since the last pass or healthy control page, in completion order. */
-  let streak: { task: TestAttemptTask; result: AttemptResult }[] = [];
-  let checking: Promise<void> | undefined;
+  type Completed = { task: TestAttemptTask; result: AttemptResult };
+  /** Attempts in completion order since the last pass or healthy control page; the first is always a failure. */
+  let recent: Completed[] = [];
+  /** Set when a streak looks like an outage. Workers then finish what they are running and take nothing new. */
+  let suspected = false;
   let stoppedReason: string | undefined;
-  let redoneAttempts = 0;
+  const discardedAttempts: DiscardedAttempt[] = [];
   let recoveries = 0;
 
+  const looksLikeOutage = (): boolean =>
+    recent.length >= health!.streak && new Set(recent.map((c) => c.task.test.name)).size >= health!.targets;
+
+  /** Runs only while no attempt is in flight, so `recent` holds everything the outage could have touched. */
   const check = async (): Promise<void> => {
     const { outcome, lastError } = await checkProvider(
       executeRequest,
@@ -118,27 +127,22 @@ export async function runWebAccessBenchmarkSuite(
         stoppedReason = `it stopped answering ${recoveries} times`;
         return;
       }
-      console.log(`  - ${label}: answering again; redoing ${streak.length} attempts`);
-      for (const { task, result } of streak) {
+      const failed = recent.filter(({ result }) => !result.success);
+      console.log(`  - ${label}: answering again; redoing ${failed.length} attempts`);
+      for (const { task, result } of failed) {
         const attempts = resultsByTest.get(task.test.name)!;
         attempts.splice(attempts.indexOf(result), 1);
+        discardedAttempts.push({ testName: task.test.name, ...result });
         tasks.push(task);
       }
-      redoneAttempts += streak.length;
     }
-    streak = [];
+    recent = [];
+    suspected = false;
   };
-  /** One check at a time; every worker waits for it before taking more work. */
-  const startCheck = (): Promise<void> =>
-    (checking ??= check().finally(() => {
-      checking = undefined;
-    }));
 
   let nextTask = 0;
   const worker = async (): Promise<void> => {
-    while (!stoppedReason) {
-      if (checking) await checking;
-      if (stoppedReason || nextTask >= tasks.length) return;
+    while (!suspected && nextTask < tasks.length) {
       const task = tasks[nextTask++];
       if (delayBetweenRequestsMs > 0) await sleep(delayBetweenRequestsMs);
       const result = await executeRequest(task.test, timeoutMs, task.attemptIndex);
@@ -147,21 +151,18 @@ export async function runWebAccessBenchmarkSuite(
       const detail = result.errorMessage ? ` (${result.errorMessage})` : "";
       console.log(`  ${status} ${label}/${task.test.name} #${task.attemptIndex + 1} ${result.latencyMs}ms${detail}`);
 
-      if (result.success) streak = [];
-      else streak.push({ task, result });
-      if (health && streak.length >= health.streak && new Set(streak.map((f) => f.task.test.name)).size >= health.targets) {
-        await startCheck();
-      }
+      // Once an outage is suspected, a late pass was probably sent before it began and must not hide it.
+      if (result.success && !suspected) recent = [];
+      else recent.push({ task, result });
+      if (health && looksLikeOutage()) suspected = true;
     }
   };
-  const runWorkers = () => Promise.all(Array.from({ length: Math.min(concurrency, tasks.length) }, () => worker()));
 
-  await runWorkers();
-  // An account can also fail in the last few attempts, which are too few to trigger the check above.
-  while (health && !stoppedReason && streak.length >= health.trailing) {
-    await startCheck();
-    await runWorkers();
-  }
+  do {
+    await Promise.all(Array.from({ length: Math.min(concurrency, tasks.length) }, () => worker()));
+    // An account can also fail in the last few attempts, which are too few to look like an outage above.
+    if (suspected || (health && recent.length >= health.trailing)) await check();
+  } while (!stoppedReason && nextTask < tasks.length);
 
   const aggregatedResults: WebAccessAggregatedResult[] = [];
   let totalSuccesses = 0;
@@ -183,7 +184,7 @@ export async function runWebAccessBenchmarkSuite(
     successfulRequests: totalSuccesses,
     overallSuccessRate: totalRequests > 0 ? totalSuccesses / totalRequests : 0,
     results: aggregatedResults,
-    ...(redoneAttempts > 0 ? { redoneAttempts } : {}),
+    ...(discardedAttempts.length > 0 ? { discardedAttempts } : {}),
     ...(stoppedReason ? { stoppedReason } : {})
   };
 }
