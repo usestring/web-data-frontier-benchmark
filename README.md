@@ -38,6 +38,12 @@ Notes on this run:
 - 27 of the 100 targets are new since the October run, replacing sites that nearly every provider passed.
 - Massive is not included: its account could not be provisioned before the run.
 - Every provider ran with the default settings (concurrency 2, 90-second timeout).
+- Added December 23, 2026: the browserbase and zenrows scores are lower than those services would have earned.
+  Browserbase answered 188 of its 500 attempts with a payment-required error (402) from our account; it passed
+  114 of the other 312. The connection to ZenRows' API was dropped on 219 of 500 attempts, nearly all of them
+  the last 219, for a reason we have not established; it passed 188 of the other 281. These attempts are still
+  counted as failures in the table. The remaining attempts cover fewer targets, so they do not give a
+  comparable score.
 
 Previous official run: October 30, 2026 ([`official_results/benchmark-2026-10-30T18-48-18-489Z.json`](official_results/benchmark-2026-10-30T18-48-18-489Z.json)).
 
