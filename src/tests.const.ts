@@ -43,8 +43,8 @@ export const WEB_ACCESS_ALL_TESTS: WebAccessTestConfig[] = [
     url: "https://www.lowes.com/pd/James-Martin-Vanities-Bristol-72-in-Whitewashed-Walnut-Undermount-Double-Sink-Bathroom-Vanity-with-Eternal-Jasmine-Pearl-Quartz-Top/5013813827",
     antibot: "akamai",
     industry: "Retail & ecommerce",
-    containsText:
-      "James Martin Vanities Bristol 72-in Whitewashed Walnut Undermount Double Sink Bathroom Vanity with Eternal Jasmine Pearl Quartz Top",
+    // Model number. The page heading words the product name differently from its title.
+    containsText: "157-V72-WW-3EJP",
   },
   {
     name: "heb",
@@ -366,7 +366,7 @@ export const WEB_ACCESS_ALL_TESTS: WebAccessTestConfig[] = [
     url: "https://www.tesla.com/modely",
     antibot: "akamai",
     industry: "Retail & ecommerce",
-    containsText: "Range added in 15 minutes is based on vehicle efficiency",
+    containsText: "Available With Every Model Y",
   },
   {
     name: "pokemoncenter",
@@ -512,7 +512,7 @@ export const WEB_ACCESS_ALL_TESTS: WebAccessTestConfig[] = [
     url: "https://www.compass.com/homes-for-sale/chicago-il/",
     antibot: "aws-waf",
     industry: "Real estate",
-    containsText: "Discover Your Perfect Home",
+    containsText: "Chicago is a vibrant, world-class city offering both urban excitement and Midwestern appeal",
   },
   {
     name: "Instacart",
@@ -652,7 +652,8 @@ export const WEB_ACCESS_ALL_TESTS: WebAccessTestConfig[] = [
     url: "https://www.kroger.com/p/kroger-vitamin-d-whole-milk/0001111041700",
     antibot: "akamai",
     industry: "Grocery & food",
-    containsText: `"upc":"0001111041700"`,
+    // Keep the "UPC: " prefix: the number alone is in the URL, which a block page can repeat.
+    containsText: "UPC: 0001111041700",
   },
   {
     name: "axs",
