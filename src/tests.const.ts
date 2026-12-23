@@ -369,11 +369,11 @@ export const WEB_ACCESS_ALL_TESTS: WebAccessTestConfig[] = [
     containsText: "Range added in 15 minutes is based on vehicle efficiency",
   },
   {
-    name: "att",
-    url: "https://www.att.com/buy/phones/samsung-galaxy-s26-ultra.html",
-    antibot: "akamai",
+    name: "pokemoncenter",
+    url: "https://www.pokemoncenter.com/category/plush",
+    antibot: "incapsula",
     industry: "Retail & ecommerce",
-    containsText: "Samsung Galaxy S26 Ultra",
+    containsText: "Snorlax Comfy Friends Plush",
   },
   {
     name: "walgreens",

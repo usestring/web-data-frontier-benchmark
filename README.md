@@ -238,8 +238,8 @@ accepts. **Industry** is the fixture's `industry` field, an editorial grouping o
 of data behind the URL; every target carries exactly one. **Anti-bot** is the fixture's `antibot` field;
 `Not classified` means the fixture carries no `antibot` value, not that the site is unprotected.
 
-Vendor spread: Akamai Bot Manager 24, DataDome 19, Cloudflare 15, AWS WAF 11, In-house / custom 11,
-PerimeterX / HUMAN 6, Kasada 4, F5 / Shape 1, Fastly Bot Management 1, Imperva Incapsula 1, Knownsec
+Vendor spread: Akamai Bot Manager 23, DataDome 19, Cloudflare 15, AWS WAF 11, In-house / custom 11,
+PerimeterX / HUMAN 6, Kasada 4, Imperva Incapsula 2, F5 / Shape 1, Fastly Bot Management 1, Knownsec
 Jiasule 1, Temu (in-house) 1, Ticketmaster (in-house) 1, Not classified 4.
 
 Industry spread: Retail & ecommerce 19, Fashion & luxury 12, Reviews & local 9, Travel 9, Marketplaces &
@@ -253,22 +253,30 @@ together pass at most 12 of 20 attempts and at least one of them passes 3 of 5.
 
 December had two fixed lists of candidate sites. Three targets were added from the first; each replaced
 a target that all four providers had passed 5 of 5 in the previous run, least buyer-relevant first. The
-second list, 19 sites picked to widen protection coverage, added none: 17 passed more than 12 of 20
-attempts and two were held.
+second list, 19 sites picked to widen protection coverage, added one, Pokémon Center, after a retest. Of
+the rest, 17 passed more than 12 of 20 attempts and one was held.
+
+Pokémon Center was first held because of a mistake in our check. The expected text was a filter label
+containing "&". Without rendering, the page carries that label only inside script data, with the "&"
+written as an escape code our checker does not decode, so five correct pages from Scrape.do and one from
+Scrapfly were marked as failures. We chose a product name that is in the unrendered page, fixed it
+before sending anything, and ran all four providers again, 5 attempts each: Context.dev 5, Scrape.do 4,
+Scrapfly 1, String 0, so 10 of 20. The retest made Scrapfly fetch the page fresh on every attempt. The
+first check gave 5 of 20, all from Context.dev. Only this site was retested, and only the retest counts.
 
 Starting with the second list, a removal must be a target that String passed 5 of 5 and that passed at
 least 75% of attempts across every provider in the previous run, highest pass rate first. Protections
-with more than 20 targets go first, and no industry may be left empty. No target has been removed under
-this rule yet.
+with more than 20 targets go first, and no industry may be left empty. AT&T was removed under this rule
+to make room for Pokémon Center; it had passed 70 of 85.
 
 The coverage goals are at least 3 targets each for Akamai, DataDome, Cloudflare, AWS WAF, PerimeterX,
 Kasada and Imperva, 2 for F5, at most 20 for any one protection, and at least 6 targets that stack two
-protections. A goal is left unmet rather than filled with an easy site. Imperva, F5, the limit of 20
-(Akamai) and stacked protections are unmet today.
+protections. A goal is left unmet rather than filled with an easy site. Imperva (2 of 3), F5, the limit
+of 20 (Akamai) and stacked protections are unmet today.
 
-A candidate is held when its page cannot be tested fairly. For December, Weibo, Albertsons and Pokémon
-Center were held because the result could depend on whether an adapter turns rendering on, and Tesco
-because its URL was being moved.
+A candidate is held when its page cannot be tested fairly. For December, Weibo and Albertsons were held
+because the result could depend on whether an adapter turns rendering on, and Tesco because its URL was
+being moved.
 
 This list is the set for the December 2026 run. The November 20 results above used the previous set, which
 is in that run's results file.
@@ -326,7 +334,7 @@ is in that run's results file.
 | 49 | cars.com | www.cars.com | [link](https://www.cars.com/vehicledetail/31cd78d0-912d-4453-8a36-11d2714eb76e/) | Marketplaces & classifieds | Cloudflare |
 | 50 | crunchbase | www.crunchbase.com | [link](https://www.crunchbase.com/organization/string-ai-5443) | Reviews & local | Cloudflare |
 | 51 | tesla | www.tesla.com | [link](https://www.tesla.com/modely) | Retail & ecommerce | Akamai Bot Manager |
-| 52 | att | www.att.com | [link](https://www.att.com/buy/phones/samsung-galaxy-s26-ultra.html) | Retail & ecommerce | Akamai Bot Manager |
+| 52 | pokemoncenter | www.pokemoncenter.com | [link](https://www.pokemoncenter.com/category/plush) | Retail & ecommerce | Imperva Incapsula |
 | 53 | walgreens | www.walgreens.com | [link](https://www.walgreens.com/search/results.jsp?term=ibuprofen) | Health & pharmacy | Akamai Bot Manager |
 | 54 | LinkedIn | www.linkedin.com | [link](https://www.linkedin.com/company/microsoft/) | Social media | In-house / custom |
 | 55 | hoka | www.hoka.com | [link](https://www.hoka.com/en/us/mens-road/) | Fashion & luxury | DataDome |
