@@ -16,6 +16,7 @@ import { scrapfly } from "./scrapfly.js";
 import { scrapingant } from "./scrapingant.js";
 import { scrapingbeeProvider } from "./scrapingbee.js";
 import { scrapingdog } from "./scrapingdog.js";
+import { searchapi } from "./searchapi.js";
 import { seltz } from "./seltz.js";
 import { string } from "./string.js";
 import { zenrows } from "./zenrows.js";
@@ -40,6 +41,7 @@ export const PROVIDERS: Provider[] = [
   scrapingant,
   scrapingbeeProvider,
   scrapingdog,
+  searchapi,
   seltz,
   string,
   zenrows,
