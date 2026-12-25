@@ -141,7 +141,7 @@ npm run analyze -- --in official_results/benchmark-2026-11-20T17-19-35-469Z.json
 
 | Provider                           | Required `.env` var(s)                                    |
 | ---------------------------------- | --------------------------------------------------------- |
-| apify (Web Fetch Actor)            | `APIFY_TOKEN`                                             |
+| apify (Apify Proxy anti-bot group) | `APIFY_PROXY_PASSWORD`                                    |
 | bright (Bright Data Web Unblocker) | `BRIGHT_API_KEY` + `BRIGHT_ZONE`                          |
 | zyte                               | `ZYTE_API_KEY`                                            |
 | scrapfly                           | `SCRAPFLY_API_KEY`                                        |
@@ -200,10 +200,12 @@ runs before their addition can be accepted.
 
 ## Notes
 
-- Apify sends every target to the [Web Fetch](https://apify.com/apify/web-fetch) Actor's Standby endpoint
-  with `formats: ["raw"]` and `unwrap: true`, so the body is the original HTML and the status code is the
-  target's own. The Actor exposes no stealth setting: all fetches go through Apify Proxy's Unblocker group,
-  which escalates to browser rendering on its own when a site needs it.
+- Apify is benchmarked through [Apify Proxy](https://docs.apify.com/proxy)'s anti-bot group, the proxy product
+  that handles bot protection and CAPTCHAs itself, rather than through any Store Actor. The adapter tunnels a plain
+  GET of the target through `proxy.apify.com:8000` with the username `groups-UNBLOCKER`, so the body and status
+  code are the target's own. The group has no stealth switch, session or country knob worth setting, so none is
+  sent. Runs recorded before this change went
+  through the Web Fetch Actor instead.
 - Each attempt is a single request to the provider's fetch API: no client-side retries and no browser
   sessions driven over CDP. The one exception is an outage, described below. See [CONTRIBUTING.md](CONTRIBUTING.md#what-an-adapter-may-do).
 - Attempts run in rounds: one at every target, then the next round. Runs before December 2026 made all attempts
