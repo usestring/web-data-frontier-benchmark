@@ -1,6 +1,6 @@
 # Web Data Frontier Benchmark
 
-Compare web access APIs (web unblockers / scrape APIs) head-to-head against a fixed suite of 99
+Compare web access APIs (web unblockers / scrape APIs) head-to-head against a fixed suite of 100
 real-world, bot-protected URLs spanning 16 industries (Amazon, Walmart, Zillow, Cloudflare/PerimeterX-guarded
 retail and travel sites, etc. — see [Target sites](#target-sites) for the full list). Each provider is sent
 the same URLs; a request **passes** when the API returns a `2xx` status **and** the response body contains
@@ -10,32 +10,42 @@ Read the full write-up: [The Web Scraping Benchmark Problem](https://www.usestri
 
 ## Results
 
-Official run: **August 11, 2026** (99 targets × 5 attempts × 15 providers = 7,425 requests;
-raw data in [`official_results/benchmark-2026-08-11T22-44-25-322Z.json`](official_results/benchmark-2026-08-11T22-44-25-322Z.json)).
-
-> **These numbers predate the current adapter configurations.** Six adapters ran below the strongest
-> proxy tier their API offers when this run was collected. ScrapingBee is the one to discount hardest:
-> it was fetched from the default datacenter pool with no `premium_proxy` or `stealth_proxy`, which is the
-> weakest anti-bot posture of any provider in the table. The adapters have since been corrected; the table
-> has not been re-collected. Treat the ranking as stale until a re-run replaces it.
+Official run: **November 20, 2026** (100 targets × 5 attempts × 17 providers = 8,500 requests;
+raw data in [`official_results/benchmark-2026-11-20T17-19-35-469Z.json`](official_results/benchmark-2026-11-20T17-19-35-469Z.json)).
 
 | Rank | Provider    | Success rate | Latency score |  Passed |
 | ---: | ----------- | -----------: | ------------: | ------: |
-|    1 | string      |        97.0% |         9.98s | 480/495 |
-|    2 | scrapfly    |        82.0% |        18.35s | 406/495 |
-|    3 | context_dev |        79.2% |        12.68s | 392/495 |
-|    4 | firecrawl   |        78.6% |         9.21s | 389/495 |
-|    5 | bright      |        78.0% |        26.14s | 386/495 |
-|    6 | oxylabs     |        76.8% |        14.67s | 380/495 |
-|    7 | zyte        |        72.7% |        14.85s | 360/495 |
-|    8 | decodo      |        70.7% |        22.63s | 350/495 |
-|    9 | nimble      |        66.3% |        18.41s | 328/495 |
-|   10 | scraperapi  |        64.2% |        13.65s | 318/495 |
-|   11 | scrapingdog |        54.3% |        12.51s | 269/495 |
-|   12 | browserbase |        42.2% |        14.19s | 209/495 |
-|   13 | zenrows     |        34.3% |        17.60s | 170/495 |
-|   14 | scrapingant |        30.7% |        16.08s | 152/495 |
-|   15 | scrapingbee |        29.7% |        16.97s | 147/495 |
+|    1 | string      |        99.8% |         4.40s | 499/500 |
+|    2 | scrapedo    |        91.2% |         8.59s | 456/500 |
+|    3 | scrapfly    |        89.2% |        19.91s | 446/500 |
+|    4 | context_dev |        88.4% |        15.73s | 442/500 |
+|    5 | apify       |        85.4% |        19.73s | 427/500 |
+|    6 | firecrawl   |        83.0% |         9.57s | 415/500 |
+|    7 | scrapingbee |        76.8% |        22.00s | 384/500 |
+|    8 | scraperapi  |        71.2% |        15.14s | 356/500 |
+|    9 | zyte        |        67.4% |        19.48s | 337/500 |
+|   10 | decodo      |        66.6% |        25.57s | 333/500 |
+|   11 | bright      |        66.2% |        32.09s | 331/500 |
+|   12 | nimble      |        55.6% |        19.50s | 278/500 |
+|   13 | oxylabs     |        48.4% |        19.03s | 242/500 |
+|   14 | zenrows     |        37.6% |        21.72s | 188/500 |
+|   15 | scrapingdog |        37.0% |        22.69s | 185/500 |
+|   16 | scrapingant |        32.8% |        19.23s | 164/500 |
+|   17 | browserbase |        22.8% |        19.55s | 114/500 |
+
+Notes on this run:
+
+- 27 of the 100 targets are new since the October run, replacing sites that nearly every provider passed.
+- Massive is not included: its account could not be provisioned before the run.
+- Every provider ran with the default settings (concurrency 2, 90-second timeout).
+- Added December 23, 2026: the browserbase and zenrows scores are lower than those services would have earned.
+  Browserbase answered 188 of its 500 attempts with a payment-required error (402) from our account; it passed
+  114 of the other 312. The connection to ZenRows' API was dropped on 219 of 500 attempts, nearly all of them
+  the last 219, for a reason we have not established; it passed 188 of the other 281. These attempts are still
+  counted as failures in the table. The remaining attempts cover fewer targets, so they do not give a
+  comparable score.
+
+Previous official run: October 30, 2026 ([`official_results/benchmark-2026-10-30T18-48-18-489Z.json`](official_results/benchmark-2026-10-30T18-48-18-489Z.json)).
 
 ## Latency scoring
 
@@ -74,7 +84,7 @@ npm run benchmark      # Node (tsx)
 bun run src/cli.ts     # Bun
 
 # Recalculate a report from stored results without sending provider requests
-npm run analyze -- --in official_results/benchmark-2026-08-11T22-44-25-322Z.json --out results/recalculated-latency.txt
+npm run analyze -- --in official_results/benchmark-2026-11-20T17-19-35-469Z.json --out results/recalculated-latency.txt
 ```
 
 A smoke test against a single provider and a single fixture:
@@ -95,10 +105,24 @@ npm run benchmark -- --providers scrapfly --tests amazon --attempts 1
 | `--provider-concurrency <n>` | Providers to benchmark at once (default: 15)                      |
 | `--out <file>`               | Results JSON path (default: `results/benchmark-<timestamp>.json`) |
 | `--report-out <file>`        | Rendered report path (default: results path with `.txt`)          |
+| `--failures-dir <dir>`       | Keep evidence for every failed attempt (off by default; see below) |
+| `--no-health-check`          | Never check whether a failing provider is down (see below) |
 | `-h, --help`                 | Show help                                                         |
 
 Each benchmark run writes the full structured results (every attempt) to JSON and its comparison leaderboard
 plus per-provider, per-test breakdown to a companion text report. Use `--report-out` to choose another path.
+
+The results JSON keeps only an error message per failed attempt. To diagnose a miss from the run itself,
+pass `--failures-dir <dir>`. For each failed attempt (successes are not written) the runner saves:
+
+- `<dir>/<provider>/<test>-<attempt>.html` (or `.txt`): the body exactly as the checker saw it, capped at 2 MB.
+  Absent when the attempt produced no body, such as a timeout or a network error.
+- `<dir>/<provider>/<test>-<attempt>.json`: provider, test, URL, attempt, status code, latency, error
+  message, the provider's request/trace id when its API returns one (String's `x-trace-id` header), and a
+  timestamp.
+
+Recording only observes the adapter's single request; it adds no requests, retries or request parameters.
+Failed attempts also carry `traceId` in the results JSON when one was captured.
 
 ## Target suites
 
@@ -128,7 +152,7 @@ carries no `antibot` label because none was observed on that path.
 Recalculate the current scoring from a stored benchmark JSON file without calling providers:
 
 ```bash
-npm run analyze -- --in official_results/benchmark-2026-08-11T22-44-25-322Z.json --out results/recalculated-latency.txt
+npm run analyze -- --in official_results/benchmark-2026-11-20T17-19-35-469Z.json --out results/recalculated-latency.txt
 ```
 
 | Option                   | Description                                                        |
@@ -145,6 +169,8 @@ npm run analyze -- --in official_results/benchmark-2026-08-11T22-44-25-322Z.json
 | bright (Bright Data Web Unblocker) | `BRIGHT_API_KEY` + `BRIGHT_ZONE`                          |
 | zyte                               | `ZYTE_API_KEY`                                            |
 | scrapfly                           | `SCRAPFLY_API_KEY`                                        |
+| scrapedo (Scrape.do)               | `SCRAPEDO_API_KEY`                                        |
+| scrapeops (ScrapeOps Proxy API)    | `SCRAPEOPS_API_KEY`                                       |
 | scraperapi                         | `SCRAPERAPI_API_KEY`                                      |
 | scrapingant                        | `SCRAPINGANT_API_KEY`                                     |
 | scrapingbee                        | `SCRAPINGBEE_API_KEY`                                     |
@@ -157,6 +183,8 @@ npm run analyze -- --in official_results/benchmark-2026-08-11T22-44-25-322Z.json
 | nimble                             | `NIMBLE_API_KEY`                                          |
 | context_dev                        | `CONTEXT_DEV_API_KEY`                                     |
 | browserbase                        | `BROWSERBASE_API_KEY`                                     |
+| olostep                            | `OLOSTEP_API_KEY`                                          |
+| seltz                              | `SELTZ_API_KEY`                                           |
 | string                             | `STRING_API_KEY`                                          |
 
 ## Programmatic use
@@ -180,13 +208,19 @@ console.log(result.overallSuccessRate);
 Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request. Maintainers approve provider
 configuration changes from external contributors only after verifying current affiliation with the
 affected provider's company, unless a repository maintainer explicitly takes responsibility for
-the change.
+the change. Every adapter must use [one configuration across all sources](CONTRIBUTING.md#what-an-adapter-may-do).
+New providers must [supply an API key and funded-account setup instructions](CONTRIBUTING.md#api-key-and-funded-account-required-for-new-providers),
+with enough provider-funded credits or quota to cover independent validation and official benchmark
+runs before their addition can be accepted.
 
 ## Adding a provider
 
 1. Create `src/providers/<name>.ts` exporting a `Provider` (`name`, `envKeys`, `fetch`).
 2. Register it in the `PROVIDERS` array in `src/providers/index.ts`.
-3. Document its key in `.env.example` and the table above.
+3. Document its key's environment-variable name in `.env.example` and the table above; never commit the key.
+4. Confirm the adapter uses one configuration for every source. Supply the required API key and
+   include a pathway to create a funded account in your email outreach to maintainers, following
+   [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Notes
 
@@ -194,6 +228,20 @@ the change.
   with `formats: ["raw"]` and `unwrap: true`, so the body is the original HTML and the status code is the
   target's own. The Actor exposes no stealth setting: all fetches go through Apify Proxy's Unblocker group,
   which escalates to browser rendering on its own when a site needs it.
+- Each attempt is a single request to the provider's fetch API: no client-side retries and no browser
+  sessions driven over CDP. The one exception is an outage, described below. See [CONTRIBUTING.md](CONTRIBUTING.md#what-an-adapter-may-do).
+- Attempts run in rounds: one at every target, then the next round. Runs before December 2026 made all attempts
+  at one target back to back.
+- Before a run, the CLI fetches `https://example.com/` through every provider and refuses to start if one fails.
+- After 15 failures in a row across at least 3 targets, or 5 at the end of a run, the runner lets running
+  requests finish and fetches that page again through the provider. If it works, the failures stand. If it fails
+  twice, the provider is down for us, so the runner waits (1, 2, 4, then 8 minutes) and tries it again. Once it
+  works, every failure since the streak began is made again and only the new attempt counts. The replaced failures
+  are kept in the results file (`discardedAttempts`) and counted in the report. The same rule applies to every
+  provider.
+- A provider that stays down, or goes down more than 5 times, is left out of the results, its attempts are saved to
+  `<out>.stopped.json`, and the CLI exits 1. After fixing it, rerun it alone and combine the files with
+  `npm run merge -- <results.json> <rerun.json> --out <merged.json>`, which rescores every provider together.
 - All requests carry a per-attempt timeout (default 90s). The runner enforces it with an `AbortController`;
   adapters built on an SDK that takes no signal pass the same value as a client-side socket deadline instead.
 - Each provider is sent the strongest anti-bot configuration its public API offers: the best proxy pool
@@ -202,23 +250,23 @@ the change.
   same artifact. ScrapingBee uses Auto Mode with `max_cost: 75`, letting the vendor choose the proxy pool
   and rendering;
   ZenRows and Decodo render because their adapters predate this note.
-- Rendering is mostly not the bypass. Among the seven caller-selected providers — the ones whose adapter
-  sets the flag, so we know what was requested — 12 of the 99 targets were passed by an unrendered
-  provider alone, against 2 passed by a rendering provider alone. Requiring a majority of attempts makes
-  it 15 against 4; requiring all five, 20 against 6. So rendering earns its place on a handful of targets
+- Rendering is mostly not the bypass. Among the six caller-selected providers — the ones whose adapter
+  sets the flag, so we know what was requested — 32 of the 100 targets were passed by an unrendered
+  provider alone, against none passed by a rendering provider alone. Requiring a majority of attempts makes
+  it 37 against 0; requiring all five, 45 against 2. So rendering earns its place on a couple of targets
   and costs on most. Bot protection keys on IP reputation and TLS fingerprint before it looks at content,
   so a headless browser mostly buys cost, latency and one more thing to fingerprint — and latency is a
   scored column here. A more expensive tier is not automatically a stronger one. Providers that choose
   rendering server-side are excluded from this comparison; they cannot be sorted into either column
   without guessing.
 - In the recorded run, providers fell into two groups, and the distinction matters when reading the numbers:
-  - **Caller-selected tier.** ScrapingBee, ScraperAPI, ScrapingAnt, Scrapingdog, ZenRows, Decodo and
-    Scrapfly expose the proxy pool as a request parameter. Each adapter pinned the top pool, so every
-    attempt started there rather than escalating into it after a block. ScrapingBee now uses Auto Mode
-    and belongs to the server-side escalation group for future runs.
-  - **Server-side escalation.** Zyte, Nimble, Firecrawl, Bright Data, Oxylabs, Context.dev, Browserbase and
-    String decide the bypass strategy themselves. The adapter asks for the strongest mode it can name and
-    the vendor picks the rest, so the configuration is not fully observable from this repo.
+  - **Caller-selected tier.** ScraperAPI, ScrapingAnt, Scrapingdog, ZenRows, Decodo and Scrapfly expose
+    the proxy pool as a request parameter. Each adapter pinned the top pool, so every attempt started
+    there rather than escalating into it after a block.
+  - **Server-side escalation.** ScrapingBee (Auto Mode), Apify, Zyte, Nimble, Firecrawl, Bright Data,
+    Oxylabs, Context.dev, Browserbase and String decide the bypass strategy themselves. The adapter asks
+    for the strongest mode it can name and the vendor picks the rest, so the configuration is not fully
+    observable from this repo.
   Because String is in the second group, its result reflects our own server-side routing and is not
   parameter-comparable with a pinned-tier provider. Read it as the service's default behaviour.
 - See the per-file comments for the exact request shape and the credit cost it implies.
@@ -228,78 +276,112 @@ the change.
 
 ## Target sites
 
-The suite is 99 domains, one target URL each, defined in [`src/tests.const.ts`](src/tests.const.ts).
+The suite is 100 domains, one target URL each, defined in [`src/tests.const.ts`](src/tests.const.ts).
 Every provider is sent this same list, in the order below. **Site** is the fixture name `--tests`
 accepts. **Industry** is the fixture's `industry` field, an editorial grouping of the suite by the kind
 of data behind the URL; every target carries exactly one. **Anti-bot** is the fixture's `antibot` field;
 `Not classified` means the fixture carries no `antibot` value, not that the site is unprotected.
 
-Vendor spread: Akamai Bot Manager 20, DataDome 20, Cloudflare 15, PerimeterX / HUMAN 9, In-house /
-custom 9, AWS WAF 7, Kasada 3, Fastly Bot Management 1, Imperva Incapsula 1, Temu (in-house) 1,
-Ticketmaster (in-house) 1, Not classified 12.
+Vendor spread: Akamai Bot Manager 23, DataDome 19, Cloudflare 15, AWS WAF 11, In-house / custom 11,
+PerimeterX / HUMAN 6, Kasada 4, Imperva Incapsula 2, F5 / Shape 1, Fastly Bot Management 1, Knownsec
+Jiasule 1, Temu (in-house) 1, Ticketmaster (in-house) 1, Not classified 4.
 
-Industry spread: Retail & ecommerce 16, Fashion & luxury 11, Marketplaces & classifieds 10, Travel 9,
-News & finance 9, Social media 8, Real estate 7, Reviews & local 6, Jobs & hiring 5, Grocery & food 5,
-Tickets & events 4, Developer & research 3, Search engines 2, Gaming & betting 2, Health & pharmacy 1,
-Government 1.
+Industry spread: Retail & ecommerce 19, Fashion & luxury 12, Reviews & local 9, Travel 9, Marketplaces &
+classifieds 8, Social media 7, News & finance 7, Real estate 7, Jobs & hiring 5, Grocery & food 4,
+Tickets & events 4, Gaming & betting 3, Search engines 3, Developer & research 1, Government 1, Health &
+pharmacy 1.
+
+From the December 2026 run, new targets are chosen for buyer relevance and difficulty. Each candidate
+list is fixed before its trial. A candidate qualifies when String and the three next-ranked providers
+together pass at most 12 of 20 attempts and at least one of them passes 3 of 5.
+
+December had two fixed lists of candidate sites. Three targets were added from the first; each replaced
+a target that all four providers had passed 5 of 5 in the previous run, least buyer-relevant first. The
+second list, 19 sites picked to widen protection coverage, added one, Pokémon Center, after a retest. Of
+the rest, 17 passed more than 12 of 20 attempts and one was held.
+
+Pokémon Center was first held because of a mistake in our check. The expected text was a filter label
+containing "&". Without rendering, the page carries that label only inside script data, with the "&"
+written as an escape code our checker does not decode, so five correct pages from Scrape.do and one from
+Scrapfly were marked as failures. We chose a product name that is in the unrendered page, fixed it
+before sending anything, and ran all four providers again, 5 attempts each: Context.dev 5, Scrape.do 4,
+Scrapfly 1, String 0, so 10 of 20. The retest made Scrapfly fetch the page fresh on every attempt. The
+first check gave 5 of 20, all from Context.dev. Only this site was retested, and only the retest counts.
+
+Starting with the second list, a removal must be a target that String passed 5 of 5 and that passed at
+least 75% of attempts across every provider in the previous run, highest pass rate first. Protections
+with more than 20 targets go first, and no industry may be left empty. AT&T was removed under this rule
+to make room for Pokémon Center; it had passed 70 of 85.
+
+The coverage goals are at least 3 targets each for Akamai, DataDome, Cloudflare, AWS WAF, PerimeterX,
+Kasada and Imperva, 2 for F5, at most 20 for any one protection, and at least 6 targets that stack two
+protections. A goal is left unmet rather than filled with an easy site. Imperva (2 of 3), F5, the limit
+of 20 (Akamai) and stacked protections are unmet today.
+
+A candidate is held when its page cannot be tested fairly. For December, Weibo and Albertsons were held
+because the result could depend on whether an adapter turns rendering on, and Tesco because its URL was
+being moved.
+
+This list is the set for the December 2026 run. The November 20 results above used the previous set, which
+is in that run's results file.
 
 | # | Site | Domain | Target URL | Industry | Anti-bot |
 | ---: | --- | --- | --- | --- | --- |
 | 1 | allegro | allegro.pl | [link](https://allegro.pl/oferta/bukiet-roz-roze-sztuczne-kwiaty-jak-zywe-prezent-walentynki-piekne-mydlane-16842279548) | Marketplaces & classifieds | DataDome |
 | 2 | Amazon | www.amazon.com | [link](https://www.amazon.com/Combination-Lock-Shackle-Security-Mounting-Bicycle-Secure/dp/B08KCWFMRS) | Retail & ecommerce | AWS WAF |
-| 3 | canadagoose | www.canadagoose.com | [link](https://www.canadagoose.com/us/en/pr/macmillan-parka-2080M.html) | Fashion & luxury | Kasada |
-| 4 | indeed | www.indeed.com | [link](https://www.indeed.com/l-chicago,-il-jobs.html) | Jobs & hiring | Cloudflare |
+| 3 | nvidia | www.nvidia.com | [link](https://www.nvidia.com/en-us/shop/) | Retail & ecommerce | Akamai Bot Manager |
+| 4 | adidas | www.adidas.com | [link](https://www.adidas.com/us/men-shoes) | Fashion & luxury | Akamai Bot Manager |
 | 5 | lowes | www.lowes.com | [link](https://www.lowes.com/pd/James-Martin-Vanities-Bristol-72-in-Whitewashed-Walnut-Undermount-Double-Sink-Bathroom-Vanity-with-Eternal-Jasmine-Pearl-Quartz-Top/5013813827) | Retail & ecommerce | Akamai Bot Manager |
-| 6 | safeway | www.safeway.com | [link](https://www.safeway.com/shop/product-details.960457331.html) | Grocery & food | Imperva Incapsula |
+| 6 | heb | www.heb.com | [link](https://www.heb.com/category/shop/dairy-eggs/2863/490016) | Grocery & food | Imperva Incapsula |
 | 7 | walmart | www.walmart.com | [link](https://www.walmart.com/ip/Nike-Men-s-Short-Sleeve-Just-Do-It-Swoosh-Graphic-Active-T-Shirt-Navy-L/2501897203) | Retail & ecommerce | PerimeterX / HUMAN |
-| 8 | zillow | www.zillow.com | [link](https://www.zillow.com/new-york-ny/) | Real estate | PerimeterX / HUMAN |
-| 9 | saksfifthavenue | www.saksfifthavenue.com | [link](https://www.saksfifthavenue.com/product/loewe-striped-slim-zip-front-top-0400026423433.html) | Fashion & luxury | DataDome |
+| 8 | wayfair | www.wayfair.com | [link](https://www.wayfair.com/furniture/sb0/sofas-c413892.html) | Retail & ecommerce | PerimeterX / HUMAN |
+| 9 | saksfifthavenue | www.saksfifthavenue.com | [link](https://www.saksfifthavenue.com/product/polo-ralph-lauren-classic-cotton-poplin-sport-shirt-0400027276913.html) | Fashion & luxury | DataDome |
 | 10 | neimanmarcus | www.neimanmarcus.com | [link](https://www.neimanmarcus.com/p/gorski-reversible-toscana-lamb-shearling-jacket-prod282500173) | Fashion & luxury | DataDome |
 | 11 | g2 | www.g2.com | [link](https://www.g2.com/categories/emerging-ai-software?order=g2_score&page=92&_pjax=%23ajax-container#product-list) | Reviews & local | DataDome |
 | 12 | aa | www.aa.com | [link](https://www.aa.com/homePage.do) | Travel | Akamai Bot Manager |
 | 13 | asda | www.asda.com | [link](https://www.asda.com/groceries/product/frozen-waffles-shapes-wedges/mccain-potato-smiles-454g/478142) | Grocery & food | Cloudflare |
 | 14 | lululemon | shop.lululemon.com | [link](https://shop.lululemon.com/p/mens-jackets-and-hoodies-hoodies/Ease-The-Day-Hoodie/_/prod20009295) | Fashion & luxury | Akamai Bot Manager |
-| 15 | hyatt | www.hyatt.com | [link](https://www.hyatt.com/park-hyatt/en-US/nycph-park-hyatt-new-york) | Travel | Kasada |
-| 16 | macys | www.macys.com | [link](https://www.macys.com/xapi/discover/v1/page?pathname=/shop/womens/clothing/pants/Upc_bops_purchasable/10&id=157&_navigationType=BROWSE&_shoppingMode=SITE&sortBy=BEST_SELLERS&productsPerPage=120&_application=SITE&_regionCode=US&currencyCode=USD&_deviceType=DESKTOP&_customerState=GUEST&_additionalStoreLocations=10&pageIndex=1) | Fashion & luxury | Akamai Bot Manager |
-| 17 | etsy | www.etsy.com | [link](https://www.etsy.com/listing/4409872205/linen-sheer-cafe-curtains-farmhouse) | Marketplaces & classifieds | DataDome |
+| 15 | hilton | www.hilton.com | [link](https://www.hilton.com/en/hotels/nycnhhh-new-york-hilton-midtown/) | Travel | Akamai Bot Manager |
+| 16 | nordstrom | www.nordstrom.com | [link](https://www.nordstrom.com/browse/women/clothing/dresses) | Fashion & luxury | F5 / Shape |
+| 17 | enel | jobs.enel.com | [link](https://jobs.enel.com/) | Jobs & hiring | Not classified |
 | 18 | yelp | www.yelp.com | [link](https://www.yelp.com/search?find_desc=mexican+restuarant&find_loc=Chicago%2C+IL) | Reviews & local | DataDome |
-| 19 | zara | www.zara.com | [link](https://www.zara.com/us/en/100-linen-pocket-overshirt-p00706754.html) | Fashion & luxury | Akamai Bot Manager |
+| 19 | zara | www.zara.com | [link](https://www.zara.com/us/en/100-linen-zip-up-overshirt-p04410115.html) | Fashion & luxury | Akamai Bot Manager |
 | 20 | louisvuitton | us.louisvuitton.com | [link](https://us.louisvuitton.com/eng-us/products/lv-tilted-sneaker-nvprod7310009v/1AJS39) | Fashion & luxury | Akamai Bot Manager |
-| 21 | autozone | www.autozone.com | [link](https://www.autozone.com/p/valvoline-maxlife-full-synthetic-motor-oil-vv179/539362) | Retail & ecommerce | DataDome |
+| 21 | autozone | www.autozone.com | [link](https://www.autozone.com/p/valvoline-motor-oil-vv179/539362) | Retail & ecommerce | DataDome |
 | 22 | homedepot | www.homedepot.com | [link](https://www.homedepot.com/p/Milwaukee-M18-FUEL-18-Volt-Lithium-Ion-Brushless-Cordless-Gen-II-18-Gauge-Brad-Nailer-Tool-Only-2746-20/309752194) | Retail & ecommerce | Akamai Bot Manager |
-| 23 | ashleyfurniture | www.ashleyfurniture.com | [link](https://www.ashleyfurniture.com/p/roanhowe_dining_table_and_4_chairs/APG-D76935-5P.html) | Retail & ecommerce | PerimeterX / HUMAN |
+| 23 | sallybeauty | www.sallybeauty.com | [link](https://www.sallybeauty.com/hair-color/) | Retail & ecommerce | PerimeterX / HUMAN |
 | 24 | autotrader | www.autotrader.com | [link](https://www.autotrader.com/cars-for-sale/vehicle/763249459) | Marketplaces & classifieds | Akamai Bot Manager |
 | 25 | booking.com | www.booking.com | [link](https://www.booking.com/hotel/us/the-plaza.html) | Travel | AWS WAF |
-| 26 | carters | www.carters.com | [link](https://www.carters.com/p/toddler-boy-polo-shirt-made-with-organic-cotton-in-stripes/V_2U855510) | Fashion & luxury | PerimeterX / HUMAN |
-| 27 | databricks | www.databricks.com | [link](https://www.databricks.com/company/careers/open-positions?department=Engineering&location=all) | Jobs & hiring | Not classified |
+| 26 | ysl | www.ysl.com | [link](https://www.ysl.com/en-us/shop-women/handbags) | Fashion & luxury | Akamai Bot Manager |
+| 27 | zoominfo | www.zoominfo.com | [link](https://www.zoominfo.com/c/microsoft/24904409) | Reviews & local | PerimeterX / HUMAN |
 | 28 | emag | www.emag.ro | [link](https://www.emag.ro/telefon-mobil-apple-iphone-17-256gb-5g-black-mg6j4zd-a/pd/DGX9FV3BM/) | Retail & ecommerce | AWS WAF |
-| 29 | expedia | www.expedia.com | [link](https://www.expedia.com/Hotel-Search?destination=Miami%20Beach) | Travel | Akamai Bot Manager |
-| 30 | glassdoor | www.glassdoor.com | [link](https://www.glassdoor.com/Job/chicago-software-engineer-jobs-SRCH_IL.0,7_IC1128808_KO8,25.htm) | Jobs & hiring | Cloudflare |
-| 31 | marketwatch | www.marketwatch.com | [link](https://www.marketwatch.com/investing/stock/psky) | News & finance | DataDome |
+| 29 | traveloka | www.traveloka.com | [link](https://www.traveloka.com/en-id/hotel/indonesia/region/bali-102746) | Travel | AWS WAF |
+| 30 | indeed | www.indeed.com | [link](https://www.indeed.com/jobs?q=software+engineer&l=New+York) | Jobs & hiring | Cloudflare |
+| 31 | marketwatch | www.marketwatch.com | [link](https://www.marketwatch.com/investing/stock/aapl) | News & finance | DataDome |
 | 32 | barrons | www.barrons.com | [link](https://www.barrons.com/articles/micron-stock-price-memory-chips-trump-5c6f7870) | News & finance | DataDome |
 | 33 | monster | www.monster.com | [link](https://www.monster.com/jobs/search?q=Software+Engineer&where=New+York%2C+NY&page=1&so=m.h.s) | Jobs & hiring | DataDome |
 | 34 | mouser | www.mouser.com | [link](https://www.mouser.com/ProductDetail/DFRobot/FIT1030?qs=6avfeC6zeS76UUpWZZX%252B0w%3D%3D) | Retail & ecommerce | Akamai Bot Manager |
 | 35 | nytimes | www.nytimes.com | [link](https://www.nytimes.com/live/2026/04/07/world/iran-war-trump-news) | News & finance | DataDome |
 | 36 | ralphlauren | www.ralphlauren.com | [link](https://www.ralphlauren.com/men-clothing-button-down-shirts/garment-dyed-oxford-shirt/460022.html) | Fashion & luxury | PerimeterX / HUMAN |
-| 37 | realtor | www.realtor.com | [link](https://www.realtor.com/realestateandhomes-search/Chicago_IL) | Real estate | AWS WAF |
+| 37 | realtor | www.realtor.com | [link](https://www.realtor.com/realestateandhomes-search/Chicago_IL) | Real estate | Kasada |
 | 38 | tripadvisor | www.tripadvisor.com | [link](https://www.tripadvisor.com/Hotels-g35805-Chicago_Illinois-Hotels.html) | Travel | DataDome |
 | 39 | wsj | www.wsj.com | [link](https://www.wsj.com/livecoverage/iran-war-2026-trump-deadline-latest-news) | News & finance | DataDome |
-| 40 | bloomberg | www.bloomberg.com | [link](https://www.bloomberg.com/markets) | News & finance | PerimeterX / HUMAN |
+| 40 | epicgames | store.epicgames.com | [link](https://store.epicgames.com/en-US/) | Gaming & betting | Cloudflare |
 | 41 | reuters | www.reuters.com | [link](https://www.reuters.com/) | News & finance | DataDome |
-| 42 | alibaba | www.alibaba.com | [link](https://www.alibaba.com/product-detail/Composite-Material-Breathable-Lumbar-Back-Brace_1601619518415.html) | Retail & ecommerce | Not classified |
-| 43 | coupang | www.coupang.com | [link](https://www.coupang.com/vp/products/7579231557) | Retail & ecommerce | Akamai Bot Manager |
-| 44 | ebay | www.ebay.com | [link](https://www.ebay.com/itm/227305215584) | Marketplaces & classifieds | Akamai Bot Manager |
-| 45 | target | www.target.com | [link](https://www.target.com/p/1-39-6-34-x2-39-6-34-so-happy-you-39-re-here-doormat-natural-threshold-8482/-/A-82253413) | Retail & ecommerce | PerimeterX / HUMAN |
-| 46 | nike | www.nike.com | [link](https://www.nike.com/t/kd19-purple-stuff-basketball-shoes-vrLfPVAT/IH1117-500) | Fashion & luxury | Akamai Bot Manager |
+| 42 | costco | www.costco.com | [link](https://www.costco.com/laptops.html) | Retail & ecommerce | Kasada |
+| 43 | rvtrader | www.rvtrader.com | [link](https://www.rvtrader.com/) | Marketplaces & classifieds | AWS WAF |
+| 44 | ebay | www.ebay.com | [link](https://www.ebay.com/p/2328090248) | Marketplaces & classifieds | Akamai Bot Manager |
+| 45 | chewy | www.chewy.com | [link](https://www.chewy.com/b/dry-food-294) | Retail & ecommerce | Kasada |
+| 46 | steam | steamcommunity.com | [link](https://steamcommunity.com/market/) | Gaming & betting | In-house / custom |
 | 47 | stockx | stockx.com | [link](https://stockx.com/air-jordan-5-retro-black-university-blue-2026) | Marketplaces & classifieds | Cloudflare |
-| 48 | cargurus | www.cargurus.com | [link](https://www.cargurus.com/details/452063396?) | Marketplaces & classifieds | DataDome |
-| 49 | cars.com | www.cars.com | [link](https://www.cars.com/vehicledetail/2c5991ed-0923-41c8-86f4-32c04cec7dcf/) | Marketplaces & classifieds | Cloudflare |
+| 48 | cargurus | www.cargurus.com | [link](https://www.cargurus.com/details/440130010) | Marketplaces & classifieds | DataDome |
+| 49 | cars.com | www.cars.com | [link](https://www.cars.com/vehicledetail/31cd78d0-912d-4453-8a36-11d2714eb76e/) | Marketplaces & classifieds | Cloudflare |
 | 50 | crunchbase | www.crunchbase.com | [link](https://www.crunchbase.com/organization/string-ai-5443) | Reviews & local | Cloudflare |
-| 51 | verizon | www.verizon.com | [link](https://www.verizon.com/smartphones/apple-iphone-17-pro-max/) | Retail & ecommerce | Akamai Bot Manager |
-| 52 | att | www.att.com | [link](https://www.att.com/buy/phones/samsung-galaxy-s26-ultra.html) | Retail & ecommerce | Akamai Bot Manager |
-| 53 | goodrx | www.goodrx.com | [link](https://www.goodrx.com/advil) | Health & pharmacy | PerimeterX / HUMAN |
+| 51 | tesla | www.tesla.com | [link](https://www.tesla.com/modely) | Retail & ecommerce | Akamai Bot Manager |
+| 52 | pokemoncenter | www.pokemoncenter.com | [link](https://www.pokemoncenter.com/category/plush) | Retail & ecommerce | Imperva Incapsula |
+| 53 | walgreens | www.walgreens.com | [link](https://www.walgreens.com/search/results.jsp?term=ibuprofen) | Health & pharmacy | Akamai Bot Manager |
 | 54 | LinkedIn | www.linkedin.com | [link](https://www.linkedin.com/company/microsoft/) | Social media | In-house / custom |
-| 55 | X (Twitter) | x.com | [link](https://x.com/NASA) | Social media | In-house / custom |
+| 55 | hoka | www.hoka.com | [link](https://www.hoka.com/en/us/mens-road/) | Fashion & luxury | DataDome |
 | 56 | Instagram | www.instagram.com | [link](https://www.instagram.com/nasa/) | Social media | In-house / custom |
 | 57 | Ticketmaster | www.ticketmaster.com | [link](https://www.ticketmaster.com/taylor-swift-tickets/artist/1094215) | Tickets & events | Ticketmaster (in-house) |
 | 58 | Capterra | www.capterra.com | [link](https://www.capterra.com/project-management-software/) | Reviews & local | Cloudflare |
@@ -313,37 +395,38 @@ Government 1.
 | 66 | Foot Locker | www.footlocker.com | [link](https://www.footlocker.com/category/mens/shoes.html) | Fashion & luxury | Kasada |
 | 67 | SeatGeek | seatgeek.com | [link](https://seatgeek.com/taylor-swift-tickets) | Tickets & events | DataDome |
 | 68 | Facebook | www.facebook.com | [link](https://www.facebook.com/NASA) | Social media | In-house / custom |
-| 69 | GOAT | www.goat.com | [link](https://www.goat.com/brand/air-jordan) | Marketplaces & classifieds | Cloudflare |
+| 69 | farfetch | www.farfetch.com | [link](https://www.farfetch.com/shopping/women/dresses-1/items.aspx) | Fashion & luxury | Akamai Bot Manager |
 | 70 | Yahoo Finance | finance.yahoo.com | [link](https://finance.yahoo.com/quote/AAPL/) | News & finance | Not classified |
 | 71 | DigiKey | www.digikey.com | [link](https://www.digikey.com/en/products/detail/texas-instruments/NE555P/277057) | Retail & ecommerce | Cloudflare |
-| 72 | Rightmove | www.rightmove.co.uk | [link](https://www.rightmove.co.uk/property-for-sale/London.html) | Real estate | Not classified |
-| 73 | Instacart | www.instacart.com | [link](https://www.instacart.com/store/costco/storefront) | Grocery & food | Not classified |
+| 72 | compass | www.compass.com | [link](https://www.compass.com/homes-for-sale/chicago-il/) | Real estate | AWS WAF |
+| 73 | Instacart | www.instacart.com | [link](https://www.instacart.com/store/costco/storefront) | Grocery & food | AWS WAF |
 | 74 | Pinterest | www.pinterest.com | [link](https://www.pinterest.com/nasa/) | Social media | In-house / custom |
 | 75 | ZipRecruiter | www.ziprecruiter.com | [link](https://www.ziprecruiter.com/Jobs/Software-Engineer) | Jobs & hiring | Cloudflare |
-| 76 | Vinted | www.vinted.fr | [link](https://www.vinted.fr/catalog?search_text=nike) | Marketplaces & classifieds | DataDome |
-| 77 | Idealista | www.idealista.com | [link](https://www.idealista.com/venta-viviendas/madrid-madrid/) | Real estate | DataDome |
+| 76 | imdb | www.imdb.com | [link](https://www.imdb.com/chart/top/) | Reviews & local | AWS WAF |
+| 77 | Idealista | www.idealista.com | [link](https://www.idealista.com/venta-viviendas/madrid-madrid/) | Real estate | Cloudflare |
 | 78 | Leboncoin | www.leboncoin.fr | [link](https://www.leboncoin.fr/c/voitures) | Marketplaces & classifieds | DataDome |
-| 79 | StubHub | www.stubhub.com | [link](https://www.stubhub.com/taylor-swift-tickets) | Tickets & events | AWS WAF |
+| 79 | StubHub | www.stubhub.com | [link](https://www.stubhub.com/taylor-swift-tickets) | Tickets & events | DataDome |
 | 80 | Skyscanner | www.skyscanner.net | [link](https://www.skyscanner.net/transport/flights/nyca/lond/) | Travel | PerimeterX / HUMAN |
 | 81 | Congress.gov | www.congress.gov | [link](https://www.congress.gov/bill/117th-congress/house-bill/3684) | Government | Cloudflare |
-| 82 | TradingView | www.tradingview.com | [link](https://www.tradingview.com/symbols/NASDAQ-AAPL/) | News & finance | Not classified |
-| 83 | CoinMarketCap | coinmarketcap.com | [link](https://coinmarketcap.com/currencies/bitcoin/) | News & finance | Not classified |
+| 82 | binance | www.binance.com | [link](https://www.binance.com/en/markets/overview) | News & finance | AWS WAF |
+| 83 | seek | www.seek.com.au | [link](https://www.seek.com.au/software-engineer-jobs) | Jobs & hiring | Cloudflare |
 | 84 | Apartments.com | www.apartments.com | [link](https://www.apartments.com/new-york-ny/) | Real estate | Akamai Bot Manager |
 | 85 | Zoopla | www.zoopla.co.uk | [link](https://www.zoopla.co.uk/for-sale/property/london/) | Real estate | Cloudflare |
 | 86 | Trustpilot | www.trustpilot.com | [link](https://www.trustpilot.com/review/amazon.com) | Reviews & local | AWS WAF |
 | 87 | Yellow Pages | www.yellowpages.com | [link](https://www.yellowpages.com/chicago-il/restaurants) | Reviews & local | Cloudflare |
-| 88 | Kayak | www.kayak.com | [link](https://www.kayak.com/flights/NYC-CHI) | Travel | Not classified |
-| 89 | Allmenus | www.allmenus.com | [link](https://www.allmenus.com/il/chicago/223447-chicagoland-pizza-pasta/menu/) | Grocery & food | Not classified |
+| 88 | Kayak | www.kayak.com | [link](https://www.kayak.com/flights/NYC-CHI) | Travel | In-house / custom |
+| 89 | opentable | www.opentable.com | [link](https://www.opentable.com/metro/chicago-restaurants) | Reviews & local | Akamai Bot Manager |
 | 90 | temu | www.temu.com | [link](https://www.temu.com/60w-fast-charging-usb-to-type-c-cable-high-speed-data-sync-for-iphone-15-16-for--pro-for-ipad-for-samsung-for-xiaomi-other-devices-g-605554969821574.html) | Retail & ecommerce | Temu (in-house) |
-| 91 | delta | www.delta.com | [link](https://www.delta.com/flight-status/search) | Travel | Akamai Bot Manager |
+| 91 | marriott | www.marriott.com | [link](https://www.marriott.com/en-us/hotels/nycmm-new-york-marriott-marquis/overview/) | Travel | Akamai Bot Manager |
 | 92 | kroger | www.kroger.com | [link](https://www.kroger.com/p/kroger-vitamin-d-whole-milk/0001111041700) | Grocery & food | Akamai Bot Manager |
 | 93 | axs | www.axs.com | [link](https://www.axs.com/events) | Tickets & events | Cloudflare |
 | 94 | roblox | www.roblox.com | [link](https://www.roblox.com/discover) | Gaming & betting | Fastly Bot Management |
-| 95 | draftkings | sportsbook.draftkings.com | [link](https://sportsbook.draftkings.com/leagues/football/nfl) | Gaming & betting | Akamai Bot Manager |
+| 95 | dicks | www.dickssportinggoods.com | [link](https://www.dickssportinggoods.com/f/mens-running-shoes) | Retail & ecommerce | Akamai Bot Manager |
 | 96 | bing | www.bing.com | [link](https://www.bing.com/search?q=openai) | Search engines | Not classified |
 | 97 | github | github.com | [link](https://github.com/facebook/react) | Developer & research | Not classified |
-| 98 | stackoverflow | stackoverflow.com | [link](https://stackoverflow.com/questions/11227809/why-is-processing-a-sorted-array-faster-than-processing-an-unsorted-array) | Developer & research | Cloudflare |
-| 99 | arxiv | arxiv.org | [link](https://arxiv.org/abs/1706.03762) | Developer & research | Not classified |
+| 98 | fang.com | sh.esf.fang.com | [link](https://sh.esf.fang.com/) | Real estate | Knownsec Jiasule |
+| 99 | baidu | www.baidu.com | [link](https://www.baidu.com/s?wd=openai) | Search engines | In-house / custom |
+| 100 | buybuybaby | buybuybaby.bedbathandbeyond.com | [link](https://buybuybaby.bedbathandbeyond.com/Baby/Cloud-Muslin-Sage-WHite-5pc-Bedding-Set-Levtex-Baby/43435980/product.html) | Retail & ecommerce | Akamai Bot Manager |
 
 ## License
 

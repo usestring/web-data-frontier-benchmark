@@ -7,12 +7,16 @@ import { decodo } from "./decodo.js";
 import { firecrawl } from "./firecrawl.js";
 import { massive } from "./massive.js";
 import { nimble } from "./nimble.js";
+import { olostep } from "./olostep.js";
 import { oxylabs } from "./oxylabs.js";
+import { scrapedo } from "./scrapedo.js";
+import { scrapeops } from "./scrapeops.js";
 import { scraperapi } from "./scraperapi.js";
 import { scrapfly } from "./scrapfly.js";
 import { scrapingant } from "./scrapingant.js";
 import { scrapingbeeProvider } from "./scrapingbee.js";
 import { scrapingdog } from "./scrapingdog.js";
+import { seltz } from "./seltz.js";
 import { string } from "./string.js";
 import { zenrows } from "./zenrows.js";
 import { zyte } from "./zyte.js";
@@ -27,12 +31,16 @@ export const PROVIDERS: Provider[] = [
   firecrawl,
   massive,
   nimble,
+  olostep,
   oxylabs,
+  scrapedo,
+  scrapeops,
   scraperapi,
   scrapfly,
   scrapingant,
   scrapingbeeProvider,
   scrapingdog,
+  seltz,
   string,
   zenrows,
   zyte
