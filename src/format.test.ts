@@ -7,6 +7,7 @@ import {
   comparisonAverageLatencyMs,
   comparisonLatencyMs,
   formatComparisonReport,
+  formatComparisonTable,
   formatProviderSummary,
   NO_SUCCESSFUL_PROVIDER_LATENCY_MS,
   resolveComparisonLatency,
@@ -93,4 +94,26 @@ test("writes the formatted comparison report", () => {
   } finally {
     rmSync(directory, { force: true, recursive: true });
   }
+});
+
+test("lists routers apart and keeps them out of other providers' latency", () => {
+  const failed = { provider: "failed", result: run(target("shared", [{ success: false, latencyMs: 1 }])) };
+  const direct = { provider: "direct", result: run(target("shared", [{ success: true, latencyMs: 300 }])) };
+  const router = { provider: "scrapeops", result: run(target("shared", [{ success: true, latencyMs: 9_000 }])) };
+
+  const without = formatComparisonReport([failed, direct]);
+  const table = formatComparisonTable([router, failed, direct]);
+  const [ranked, routers] = table.split("\n\n");
+
+  assert.equal(ranked, formatComparisonTable([failed, direct]));
+  assert.match(routers, /^Routers \(listed separately, not ranked\)/);
+  assert.match(routers, /scrapeops\s+\| 100\.0%\s+\| 9\.00s/);
+  assert.ok(formatComparisonReport([failed, direct, router]).includes(without.slice(without.indexOf("\nfailed —"))));
+});
+
+test("a failed router target takes its latency from the direct providers", () => {
+  const direct = { provider: "direct", result: run(target("shared", [{ success: true, latencyMs: 300 }])) };
+  const router = { provider: "scrapeops", result: run(target("shared", [{ success: false, latencyMs: 1 }])) };
+
+  assert.match(formatComparisonTable([direct, router]), /scrapeops\s+\| 0\.0%\s+\| 0\.30s/);
 });

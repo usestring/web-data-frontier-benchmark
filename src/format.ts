@@ -1,5 +1,6 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
+import { isRouter } from "./routers.js";
 import type { WebAccessAggregatedResult, WebAccessBenchmarkResult } from "./types.js";
 
 export interface ProviderRun {
@@ -88,10 +89,28 @@ function padRow(cells: string[], widths: number[]): string {
   return cells.map((c, i) => c.padEnd(widths[i])).join(" | ");
 }
 
-/** Leaderboard across providers, sorted by overall success rate. */
+/** Results that set the latency of a failed target. A router's successes are left out so it cannot move another provider's score. */
+function latencyPeers(runs: readonly ProviderRun[]): WebAccessBenchmarkResult[] {
+  return runs.filter((run) => !isRouter(run.provider)).map((run) => run.result);
+}
+
+/** Leaderboard sorted by overall success rate, with routers in their own section below it. */
 export function formatComparisonTable(runs: ProviderRun[], noSuccessfulProviderLatencyMs = NO_SUCCESSFUL_PROVIDER_LATENCY_MS): string {
+  const peers = latencyPeers(runs);
+  const ranked = runs.filter((run) => !isRouter(run.provider));
+  const routers = runs.filter((run) => isRouter(run.provider));
+  return [
+    ...(ranked.length ? [formatTable(ranked, peers, noSuccessfulProviderLatencyMs)] : []),
+    ...(routers.length ? [`Routers (listed separately, not ranked)\n${formatTable(routers, peers, noSuccessfulProviderLatencyMs)}`] : [])
+  ].join("\n\n");
+}
+
+function formatTable(
+  runs: readonly ProviderRun[],
+  comparisonResults: readonly WebAccessBenchmarkResult[],
+  noSuccessfulProviderLatencyMs: number
+): string {
   const header = ["Provider", "Success Rate", "Latency Score", "Requests"];
-  const comparisonResults = runs.map((run) => run.result);
   const rows = [...runs]
     .sort((a, b) => b.result.overallSuccessRate - a.result.overallSuccessRate)
     .map((r) => {
@@ -137,7 +156,7 @@ export function formatComparisonReport(
   runs: ProviderRun[],
   noSuccessfulProviderLatencyMs = NO_SUCCESSFUL_PROVIDER_LATENCY_MS
 ): string {
-  const comparisonResults = runs.map((run) => run.result);
+  const comparisonResults = latencyPeers(runs);
   return [
     formatComparisonTable(runs, noSuccessfulProviderLatencyMs),
     ...runs.map((run) => formatProviderSummary(run, comparisonResults, noSuccessfulProviderLatencyMs))
