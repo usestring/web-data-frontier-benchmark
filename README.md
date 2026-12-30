@@ -144,6 +144,7 @@ npm run analyze -- --in official_results/benchmark-2026-12-29T23-36-59-172Z.json
 | Provider                           | Required `.env` var(s)                                    |
 | ---------------------------------- | --------------------------------------------------------- |
 | apify (Web Fetch Actor)            | `APIFY_TOKEN`                                             |
+| bitfetcher                         | `BITFETCHER_API_KEY`                                      |
 | bright (Bright Data Web Unblocker) | `BRIGHT_API_KEY` + `BRIGHT_ZONE`                          |
 | zyte                               | `ZYTE_API_KEY`                                            |
 | scrapfly                           | `SCRAPFLY_API_KEY`                                        |
