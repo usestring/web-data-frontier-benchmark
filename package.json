@@ -15,7 +15,7 @@
     "merge": "tsx src/merge.ts",
     "typecheck": "tsc --noEmit",
     "build": "tsc",
-    "test": "npm run build && node --test dist/*.test.js",
+    "test": "npm run build && node --test \"dist/**/*.test.js\"",
     "prepare": "husky"
   },
   "dependencies": {
