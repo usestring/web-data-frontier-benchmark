@@ -42,6 +42,13 @@ Notes on this run:
 - The text check now decodes HTML entities and ignores differences in whitespace and quote style, and the expected
   text changed on several targets. Part of a provider's change since November can come from this.
 - Every provider ran with the default settings (concurrency 2, 90-second timeout).
+- Two of our request settings held back oxylabs and decodo in this run. The table has not been changed.
+  - **oxylabs:** we sent a country name that its API rejects on Amazon, so all 5 Amazon attempts failed. In a
+    comparison on December 30, all 100 targets with 5 attempts each, it passed 272 of 500 without that setting and
+    243 with it. Its December score is probably several points too low.
+  - **decodo:** we named a scraping mode that its API rejects on Amazon, Google and Bing, so all 15 of those attempts
+    failed. In a comparison with 1 attempt per target it passed 72 of 100 without that setting and 69 with it.
+  - Both adapters are fixed for the next run. The settings were also in place in earlier runs.
 
 Previous official run: November 20, 2026 ([`official_results/benchmark-2026-11-20T17-19-35-469Z.json`](official_results/benchmark-2026-11-20T17-19-35-469Z.json)).
 In that run the browserbase and zenrows scores were lower than those services would have earned: Browserbase
