@@ -10,42 +10,44 @@ Read the full write-up: [The Web Scraping Benchmark Problem](https://www.usestri
 
 ## Results
 
-Official run: **November 20, 2026** (100 targets × 5 attempts × 17 providers = 8,500 requests;
-raw data in [`official_results/benchmark-2026-11-20T17-19-35-469Z.json`](official_results/benchmark-2026-11-20T17-19-35-469Z.json)).
+Official run: **December 29, 2026** (100 targets × 5 attempts × 19 providers = 9,500 requests;
+raw data in [`official_results/benchmark-2026-12-29T23-36-59-172Z.json`](official_results/benchmark-2026-12-29T23-36-59-172Z.json)).
 
 | Rank | Provider    | Success rate | Latency score |  Passed |
 | ---: | ----------- | -----------: | ------------: | ------: |
-|    1 | string      |        99.8% |         4.40s | 499/500 |
-|    2 | scrapedo    |        91.2% |         8.59s | 456/500 |
-|    3 | scrapfly    |        89.2% |        19.91s | 446/500 |
-|    4 | context_dev |        88.4% |        15.73s | 442/500 |
-|    5 | apify       |        85.4% |        19.73s | 427/500 |
-|    6 | firecrawl   |        83.0% |         9.57s | 415/500 |
-|    7 | scrapingbee |        76.8% |        22.00s | 384/500 |
-|    8 | scraperapi  |        71.2% |        15.14s | 356/500 |
-|    9 | zyte        |        67.4% |        19.48s | 337/500 |
-|   10 | decodo      |        66.6% |        25.57s | 333/500 |
-|   11 | bright      |        66.2% |        32.09s | 331/500 |
-|   12 | nimble      |        55.6% |        19.50s | 278/500 |
-|   13 | oxylabs     |        48.4% |        19.03s | 242/500 |
-|   14 | zenrows     |        37.6% |        21.72s | 188/500 |
-|   15 | scrapingdog |        37.0% |        22.69s | 185/500 |
-|   16 | scrapingant |        32.8% |        19.23s | 164/500 |
-|   17 | browserbase |        22.8% |        19.55s | 114/500 |
+|    1 | string      |        99.6% |         5.04s | 498/500 |
+|    2 | olostep     |        95.8% |         9.15s | 479/500 |
+|    3 | context_dev |        94.0% |        11.33s | 470/500 |
+|    4 | scrapfly    |        91.6% |        15.70s | 458/500 |
+|    5 | scrapedo    |        91.2% |         6.86s | 456/500 |
+|    6 | apify       |        86.2% |        17.35s | 431/500 |
+|    7 | firecrawl   |        81.8% |         8.47s | 409/500 |
+|    8 | scraperapi  |        77.6% |        11.99s | 388/500 |
+|    9 | scrapingbee |        76.6% |        27.11s | 383/500 |
+|   10 | seltz       |        76.4% |        12.13s | 382/500 |
+|   11 | bright      |        74.6% |        20.71s | 373/500 |
+|   12 | decodo      |        66.6% |        25.19s | 333/500 |
+|   13 | zenrows     |        65.2% |        18.41s | 326/500 |
+|   14 | zyte        |        58.6% |        17.81s | 293/500 |
+|   15 | nimble      |        53.6% |        20.30s | 268/500 |
+|   16 | oxylabs     |        45.6% |        16.86s | 228/500 |
+|   17 | scrapingdog |        45.0% |        19.74s | 225/500 |
+|   18 | browserbase |        33.8% |        14.84s | 169/500 |
+|   19 | scrapingant |        31.8% |        15.33s | 159/500 |
 
 Notes on this run:
 
-- 27 of the 100 targets are new since the October run, replacing sites that nearly every provider passed.
-- Massive is not included: its account could not be provisioned before the run.
+- 4 of the 100 targets are new since the November run: Traveloka, Fang.com, Baidu and Pokémon Center.
+- Olostep and Seltz are new this month. Massive is not included.
+- The text check now decodes HTML entities and ignores differences in whitespace and quote style, and the expected
+  text changed on several targets. Part of a provider's change since November can come from this.
 - Every provider ran with the default settings (concurrency 2, 90-second timeout).
-- Added December 23, 2026: the browserbase and zenrows scores are lower than those services would have earned.
-  Browserbase answered 188 of its 500 attempts with a payment-required error (402) from our account; it passed
-  114 of the other 312. The connection to ZenRows' API was dropped on 219 of 500 attempts, nearly all of them
-  the last 219, for a reason we have not established; it passed 188 of the other 281. These attempts are still
-  counted as failures in the table. The remaining attempts cover fewer targets, so they do not give a
-  comparable score.
 
-Previous official run: October 30, 2026 ([`official_results/benchmark-2026-10-30T18-48-18-489Z.json`](official_results/benchmark-2026-10-30T18-48-18-489Z.json)).
+Previous official run: November 20, 2026 ([`official_results/benchmark-2026-11-20T17-19-35-469Z.json`](official_results/benchmark-2026-11-20T17-19-35-469Z.json)).
+In that run the browserbase and zenrows scores were lower than those services would have earned: Browserbase
+answered 188 of its 500 attempts with a payment-required error (402) from our account, and the connection to
+ZenRows' API was dropped on 219 of 500 for a reason we have not established. Their changes since November are
+not comparable.
 
 ## Latency scoring
 
@@ -84,7 +86,7 @@ npm run benchmark      # Node (tsx)
 bun run src/cli.ts     # Bun
 
 # Recalculate a report from stored results without sending provider requests
-npm run analyze -- --in official_results/benchmark-2026-11-20T17-19-35-469Z.json --out results/recalculated-latency.txt
+npm run analyze -- --in official_results/benchmark-2026-12-29T23-36-59-172Z.json --out results/recalculated-latency.txt
 ```
 
 A smoke test against a single provider and a single fixture:
@@ -128,7 +130,7 @@ Failed attempts also carry `traceId` in the results JSON when one was captured.
 Recalculate the current scoring from a stored benchmark JSON file without calling providers:
 
 ```bash
-npm run analyze -- --in official_results/benchmark-2026-11-20T17-19-35-469Z.json --out results/recalculated-latency.txt
+npm run analyze -- --in official_results/benchmark-2026-12-29T23-36-59-172Z.json --out results/recalculated-latency.txt
 ```
 
 | Option                   | Description                                                        |
@@ -298,8 +300,8 @@ A candidate is held when its page cannot be tested fairly. For December, Weibo a
 because the result could depend on whether an adapter turns rendering on, and Tesco because its URL was
 being moved.
 
-This list is the set for the December 2026 run. The November 20 results above used the previous set, which
-is in that run's results file.
+This is the set the December 29, 2026 run used. The November 20 run used the previous set, which is in that
+run's results file.
 
 | # | Site | Domain | Target URL | Industry | Anti-bot |
 | ---: | --- | --- | --- | --- | --- |
