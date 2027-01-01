@@ -1,6 +1,6 @@
 import axios from "axios";
 import type { Provider } from "../types.js";
-import { httpErrorMessage, lazy, requireEnv } from "./_shared.js";
+import { bodyFields, lazy, requestError, requireEnv, type ThrottleSignal } from "./_shared.js";
 
 const client = lazy(() =>
   axios.create({
@@ -10,6 +10,16 @@ const client = lazy(() =>
     headers: { "Content-Type": "application/json" }
   })
 );
+
+/**
+ * Zyte names the limit in `type`. Only over-user-limit is our plan's. The rest are limits Zyte sets for a site or for
+ * its whole service, including the 503 ones.
+ */
+export const zyteThrottle: ThrottleSignal = ({ data }) => {
+  const type = String(bodyFields(data).type ?? "");
+  if (type.endsWith("/limits/over-user-limit")) return "account";
+  return /\/(limits|extractor)\/over-/.test(type) ? "provider" : undefined;
+};
 
 /** Zyte API — POST /v1/extract, base64 httpResponseBody. https://docs.zyte.com/zyte-api/usage/http.html */
 export const zyte: Provider = {
@@ -31,7 +41,7 @@ export const zyte: Provider = {
 
       return { body, statusCode: response.data.statusCode ?? response.status };
     } catch (e) {
-      throw new Error(httpErrorMessage("Zyte", e));
+      throw requestError("Zyte", e, zyteThrottle);
     }
   }
 };

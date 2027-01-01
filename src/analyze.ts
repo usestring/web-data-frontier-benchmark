@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { formatComparisonReport, saveComparisonReport, type ProviderRun } from "./format.js";
+import { formatReport, saveComparisonReport, type ProviderRun, type RunContext } from "./format.js";
 import type { WebAccessBenchmarkResult } from "./types.js";
 
 interface CliOptions {
@@ -9,7 +9,7 @@ interface CliOptions {
   help: boolean;
 }
 
-interface ResultsFile {
+interface ResultsFile extends RunContext {
   providers: Array<{ provider: string } & WebAccessBenchmarkResult>;
 }
 
@@ -52,12 +52,13 @@ Options:
 This command reads stored attempts only. It does not call benchmark providers.
 `;
 
-function readRuns(inputPath: string): ProviderRun[] {
+function readResults(inputPath: string): { runs: ProviderRun[]; context: RunContext } {
   const resultsFile = JSON.parse(readFileSync(inputPath, "utf8")) as ResultsFile;
   if (!Array.isArray(resultsFile.providers) || resultsFile.providers.some((run) => typeof run.provider !== "string")) {
     throw new Error(`Invalid results file: ${inputPath}`);
   }
-  return resultsFile.providers.map(({ provider, ...result }) => ({ provider, result }));
+  const { settings, notTested } = resultsFile;
+  return { runs: resultsFile.providers.map(({ provider, ...result }) => ({ provider, result })), context: { settings, notTested } };
 }
 
 function main(): void {
@@ -72,8 +73,8 @@ function main(): void {
     return;
   }
 
-  const runs = readRuns(opts.input);
-  const report = formatComparisonReport(runs);
+  const { runs, context } = readResults(opts.input);
+  const report = formatReport(runs, context);
   const outPath = opts.out ?? join("results", `analysis-${new Date().toISOString().replace(/[:.]/g, "-")}.txt`);
   saveComparisonReport(report, outPath);
   console.log(report);

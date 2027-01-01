@@ -115,6 +115,13 @@ npm run benchmark -- --providers scrapfly --tests amazon --attempts 1
 | `--report-out <file>`        | Rendered report path (default: results path with `.txt`)          |
 | `--failures-dir <dir>`       | Keep evidence for every failed attempt (off by default; see below) |
 | `--no-health-check`          | Never check whether a failing provider is down (see below) |
+| `--delay-ms <n>`             | Wait before each request on each parallel slot (default: 500)     |
+| `--start-rate <n>`           | Open this many requests a second until all slots are in use (default: all at once) |
+| `--site-gap-ms <n>`          | Minimum time between requests to one site, shared by all providers (default: none) |
+| `--seed <n>`                 | Run the providers in the random order this number gives (default: listed order) |
+| `--volume-limits <file>`     | Run a [volume pass](#volume-pass) with the plan limits in this file |
+| `--capacity-url <url>`       | Slow page for the volume pass's capacity check                    |
+| `--capacity-text <text>`     | Text that page contains                                           |
 | `-h, --help`                 | Show help                                                         |
 
 Each benchmark run writes the full structured results (every attempt) to JSON and its comparison leaderboard
@@ -131,6 +138,82 @@ pass `--failures-dir <dir>`. For each failed attempt (successes are not written)
 
 Recording only observes the adapter's single request; it adds no requests, retries or request parameters.
 Failed attempts also carry `traceId` in the results JSON when one was captured.
+
+The results JSON also records how the run was made (`settings`: requests at once, start rate, wait, site gap, provider
+order), when each attempt was sent (`startedAt`), and the average number of requests open at once per provider
+(`averageInFlight`). A throttled attempt says who throttled it (`throttle`, explained under [Volume pass](#volume-pass)).
+In the normal run that is information only: a throttled attempt is a failure like any other.
+
+## Volume pass
+
+The main score is measured at 2 requests at once. A volume pass sends the same pages at a higher number, 25 unless
+`--concurrency` says otherwise. It has its own table and is never combined with the main score. No volume results have
+been published yet.
+
+```bash
+npm run benchmark -- --volume-limits limits.json --capacity-url https://slow.your-site.test/ --capacity-text "some text on it"
+```
+
+The rules are the same for every provider, String included:
+
+1. **We only test what our plan allows.** The limits file says how many requests at once the plan we hold with each
+   provider allows. A provider whose limit is missing or lower than the number being tested is sent nothing and is
+   listed as "Not tested", with our limit. That describes the plan we hold, not the provider.
+2. **Capacity is checked first.** Each provider fetches a slow page we host with all the requests open at once. If any
+   request fails, or some wait for others to finish, the provider is listed as "Not tested".
+3. **Going over our plan's limit voids the pass.** If that happens during the pass, the provider gets no rate and no
+   rank. We fix the plan and run that provider again in full.
+4. **Other throttling counts.** If the provider limits us while we are within our plan, or the site itself answers 429,
+   the attempt is a failure.
+5. **If we cannot tell, we do not score.** Some APIs answer 429 without saying whose limit it was. One such answer leaves
+   the provider without a score.
+6. **Load on sites is limited.** One provider runs at a time, in a random order whose seed is saved. Requests open at 5 a
+   second until all are in use. Requests to one site are at least 1 second apart across all providers, including
+   attempts made again after an outage.
+7. **Throttling is not an outage.** Throttled attempts do not count toward the run of failures that starts an outage
+   check, and that run must be at least as long as the number of requests open at once. The second part applies to every
+   run and changes nothing at 2 at once.
+
+There is no wait between requests in a volume pass, against half a second in the normal run, so its latency is not
+comparable with the main table's. The "Avg Open" column shows how many requests were really open on average. It is below
+the number tested when pages come back fast or while requests are still being opened.
+
+The limits file is a JSON array. We do not commit ours; the table shows the limit each provider ran on.
+
+```json
+[
+  { "provider": "some_provider", "limit": 50, "source": "account page", "date": "2027-01-01" },
+  { "provider": "another_provider", "limit": "none", "source": "https://another.test/pricing", "date": "2027-01-01" }
+]
+```
+
+`limit` is the number of requests at once, or `"none"` when the plan sets no limit. Convert a limit per second or per
+minute to requests at once before writing it down.
+
+`--capacity-url` must be a page you host that takes longer to answer than it takes to open every request: more than 5
+seconds for 25 requests at 5 a second. 15 seconds is a good value. `example.com` is refused.
+
+How each adapter tells who throttled a request:
+
+| Provider | Our plan's limit | The provider's own limit | The site's 429 |
+| --- | --- | --- | --- |
+| apify | 429 with `rate-limit-exceeded`; any other 429 is unclear | | |
+| bright | Error codes `client_10110`, `policy_20223` | Error codes for limits on a site or on its network | "response status was rejected: 429" |
+| browserbase, decodo, nimble, seltz | The API's own 429 | | The page status inside the answer |
+| context_dev | 429 with `RATE_LIMITED` | | |
+| firecrawl | The API's own 429, or `concurrencyLimited` on the answer | | The page status inside the answer |
+| oxylabs | 429 with nothing left in `x-ratelimit-*-remaining` | | 429 with some left |
+| scrapedo, scrapeops, scraperapi, scrapingbee, scrapingdog | 429 | | Reported as another error, not as a 429 |
+| scrapfly | `ERR::THROTTLE::*` and the plan's concurrency and quota codes | | The page status inside the answer |
+| scrapingant | 409 on the free plan; a 429 is unclear | | |
+| zenrows | 429 with `AUTH006` or `AUTH008` | | |
+| zyte | `/limits/over-user-limit` | The other `over-…-limit` types | The page status inside the answer |
+| string | `X-String-Refusal` naming our rate or concurrency limit | `X-String-Refusal` naming a limit on the site, or a failing site | The page status inside the answer, or `OriginRateLimitedError` |
+| massive, olostep | Not documented, so a 429 is unclear | | |
+
+These come from each provider's documentation. An empty cell means the provider documents no such answer. A request that
+a provider holds in a queue without saying so cannot be seen during the pass; the limits file and the capacity check are
+what guard against it.
 
 ## Results analysis
 
@@ -203,7 +286,9 @@ runs before their addition can be accepted.
 1. Create `src/providers/<name>.ts` exporting a `Provider` (`name`, `envKeys`, `fetch`).
 2. Register it in the `PROVIDERS` array in `src/providers/index.ts`.
 3. Document its key's environment-variable name in `.env.example` and the table above; never commit the key.
-4. Confirm the adapter uses one configuration for every source. Supply the required API key and
+4. Pass `requestError` a throttle signal taken from the provider's documentation, so a [volume pass](#volume-pass) can
+   tell our plan's limit from other throttling. Without one, a 429 is recorded as unclear.
+5. Confirm the adapter uses one configuration for every source. Supply the required API key and
    include a pathway to create a funded account in your email outreach to maintainers, following
    [CONTRIBUTING.md](CONTRIBUTING.md).
 
@@ -226,7 +311,9 @@ runs before their addition can be accepted.
   provider.
 - A provider that stays down, or goes down more than 5 times, is left out of the results, its attempts are saved to
   `<out>.stopped.json`, and the CLI exits 1. After fixing it, rerun it alone and combine the files with
-  `npm run merge -- <results.json> <rerun.json> --out <merged.json>`, which rescores every provider together.
+  `npm run merge -- <results.json> <rerun.json> --out <merged.json>`, which rescores every provider together. Files made
+  with different settings are refused. Files from before January 2027 do not record their settings, so they only combine
+  with each other.
 - All requests carry a per-attempt timeout (default 90s). The runner enforces it with an `AbortController`;
   adapters built on an SDK that takes no signal pass the same value as a client-side socket deadline instead.
 - Each provider is sent the strongest anti-bot configuration its public API offers: the best proxy pool

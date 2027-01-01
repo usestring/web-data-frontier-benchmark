@@ -1,6 +1,6 @@
 import axios from "axios";
 import type { Provider } from "../types.js";
-import { httpErrorMessage, lazy, requireEnv } from "./_shared.js";
+import { lazy, own429IsPlanLimit, requestError, requireEnv } from "./_shared.js";
 
 /**
  * Decodo issues two credentials for the same scrape: the dashboard's API key (64 hex characters),
@@ -43,7 +43,8 @@ export const decodo: Provider = {
       const result = response.data.results?.[0];
       return { body: result?.content ?? "", statusCode: result?.status_code ?? response.status };
     } catch (e) {
-      throw new Error(httpErrorMessage("Decodo", e));
+      // Decodo documents its own 429 as the subscription's rate limit; the target's status is in `status_code`.
+      throw requestError("Decodo", e, own429IsPlanLimit);
     }
   }
 };

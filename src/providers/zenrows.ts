@@ -1,6 +1,6 @@
 import axios from "axios";
 import type { Provider } from "../types.js";
-import { httpErrorMessage, lazy, requireEnv } from "./_shared.js";
+import { bodyFields, lazy, requestError, requireEnv, type ThrottleSignal } from "./_shared.js";
 
 const client = lazy(() =>
   axios.create({
@@ -9,6 +9,10 @@ const client = lazy(() =>
     params: { apikey: requireEnv("ZENROWS_API_KEY") }
   })
 );
+
+/** ZenRows documents AUTH006 as the plan's concurrency limit and AUTH008 as its rate limit. */
+export const zenrowsThrottle: ThrottleSignal = ({ status, data }) =>
+  status === 429 && ["AUTH006", "AUTH008"].includes(String(bodyFields(data).code)) ? "account" : undefined;
 
 /** ZenRows Universal Scraper API — residential proxies + JS render. https://docs.zenrows.com */
 export const zenrows: Provider = {
@@ -28,7 +32,7 @@ export const zenrows: Provider = {
 
       return { body: typeof response.data === "string" ? response.data : String(response.data ?? ""), statusCode: response.status };
     } catch (e) {
-      throw new Error(httpErrorMessage("ZenRows", e));
+      throw requestError("ZenRows", e, zenrowsThrottle);
     }
   }
 };

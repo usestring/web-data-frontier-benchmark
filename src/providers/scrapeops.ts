@@ -1,6 +1,6 @@
 import axios from "axios";
 import type { Provider } from "../types.js";
-import { httpErrorMessage, lazy, requireEnv } from "./_shared.js";
+import { lazy, own429IsPlanLimit, requestError, requireEnv } from "./_shared.js";
 
 const client = lazy(() =>
   axios.create({
@@ -39,7 +39,8 @@ export const scrapeops: Provider = {
 
       return { body: typeof response.data === "string" ? response.data : String(response.data ?? ""), statusCode: response.status };
     } catch (e) {
-      throw new Error(httpErrorMessage("ScrapeOps", e));
+      // ScrapeOps documents 429 as its concurrency limit and answers 500 when a target cannot be fetched.
+      throw requestError("ScrapeOps", e, own429IsPlanLimit);
     }
   }
 };
