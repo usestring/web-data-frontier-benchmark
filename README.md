@@ -271,9 +271,9 @@ Vendor spread: Akamai Bot Manager 23, DataDome 19, Cloudflare 15, AWS WAF 11, In
 PerimeterX / HUMAN 6, Kasada 4, Imperva Incapsula 2, F5 / Shape 1, Fastly Bot Management 1, Knownsec
 Jiasule 1, Temu (in-house) 1, Ticketmaster (in-house) 1, Not classified 4.
 
-Industry spread: Retail & ecommerce 19, Fashion & luxury 12, Reviews & local 9, Travel 9, Marketplaces &
-classifieds 8, Social media 7, News & finance 7, Real estate 7, Jobs & hiring 5, Grocery & food 4,
-Tickets & events 4, Gaming & betting 3, Search engines 3, Developer & research 1, Government 1, Health &
+Industry spread: Retail & ecommerce 20, Fashion & luxury 12, Reviews & local 9, Travel 9, News & finance 8,
+Marketplaces & classifieds 7, Social media 7, Real estate 7, Jobs & hiring 5, Tickets & events 4, Grocery &
+food 3, Gaming & betting 3, Search engines 3, Developer & research 1, Government 1, Health &
 pharmacy 1.
 
 From the December 2026 run, new targets are chosen for buyer relevance and difficulty. Each candidate
@@ -307,8 +307,27 @@ A candidate is held when its page cannot be tested fairly. For December, Weibo a
 because the result could depend on whether an adapter turns rendering on, and Tesco because its URL was
 being moved.
 
-This is the set the December 29, 2026 run used. The November 20 run used the previous set, which is in that
-run's results file.
+For January 2027, one fixed list of 25 candidates was tried with String, Olostep, Context.dev and Scrapfly, 5
+attempts each. Two qualified, both at 11 of 20: Business Wire (String 5, Scrapfly 4, Olostep 2, Context.dev 0) and
+Coupang (String 5, Scrapfly 5, Context.dev 1, Olostep 0). They replace Kroger and eBay under the removal rule
+above. Coupang was in the suite until November, when we removed it because String's own result on it was
+unstable. Today's removal rule would not allow that, so it was tried again. Of the other 23, 21 passed 14 or more
+of 20 and two did not go in:
+
+- **Weibo** passed 5 of 20, all from Context.dev. It is held because Scrapfly passes when its adapter turns
+  rendering on and fails when it is off. String failed it 0 of 5.
+- **Tesco** passed 5 of 20 (Olostep 2, Scrapfly 2, Context.dev 1, String 0). No provider reached 3 of 5, and its
+  URL had moved, so the result counts for nobody. It will be tried again with a new URL.
+
+Smyths Toys and Reddit search were left off the list because we could not open the page to choose its expected
+text. We read some candidate pages with our own browser to choose that text, before the list was fixed. Whether
+a page loaded for us did not decide which other sites were listed.
+
+Business Wire's expected text was changed after the trial, because Seltz returns the correct page without the first
+text. Recounting the saved trial pages with the new text gives the same results.
+
+This is the set for the January 2027 run. The December 29, 2026 run used the same set with Kroger and eBay in
+place of Business Wire and Coupang. Each run's own set is in its results file.
 
 | # | Site | Domain | Target URL | Industry | Anti-bot |
 | ---: | --- | --- | --- | --- | --- |
@@ -355,7 +374,7 @@ run's results file.
 | 41 | reuters | www.reuters.com | [link](https://www.reuters.com/) | News & finance | DataDome |
 | 42 | costco | www.costco.com | [link](https://www.costco.com/laptops.html) | Retail & ecommerce | Kasada |
 | 43 | rvtrader | www.rvtrader.com | [link](https://www.rvtrader.com/) | Marketplaces & classifieds | AWS WAF |
-| 44 | ebay | www.ebay.com | [link](https://www.ebay.com/p/2328090248) | Marketplaces & classifieds | Akamai Bot Manager |
+| 44 | Coupang | www.coupang.com | [link](https://www.coupang.com/np/search?q=coffee) | Retail & ecommerce | Akamai Bot Manager |
 | 45 | chewy | www.chewy.com | [link](https://www.chewy.com/b/dry-food-294) | Retail & ecommerce | Kasada |
 | 46 | steam | steamcommunity.com | [link](https://steamcommunity.com/market/) | Gaming & betting | In-house / custom |
 | 47 | stockx | stockx.com | [link](https://stockx.com/air-jordan-5-retro-black-university-blue-2026) | Marketplaces & classifieds | Cloudflare |
@@ -403,7 +422,7 @@ run's results file.
 | 89 | opentable | www.opentable.com | [link](https://www.opentable.com/metro/chicago-restaurants) | Reviews & local | Akamai Bot Manager |
 | 90 | temu | www.temu.com | [link](https://www.temu.com/60w-fast-charging-usb-to-type-c-cable-high-speed-data-sync-for-iphone-15-16-for--pro-for-ipad-for-samsung-for-xiaomi-other-devices-g-605554969821574.html) | Retail & ecommerce | Temu (in-house) |
 | 91 | marriott | www.marriott.com | [link](https://www.marriott.com/en-us/hotels/nycmm-new-york-marriott-marquis/overview/) | Travel | Akamai Bot Manager |
-| 92 | kroger | www.kroger.com | [link](https://www.kroger.com/p/kroger-vitamin-d-whole-milk/0001111041700) | Grocery & food | Akamai Bot Manager |
+| 92 | Business Wire | www.businesswire.com | [link](https://www.businesswire.com/newsroom) | News & finance | Akamai Bot Manager |
 | 93 | axs | www.axs.com | [link](https://www.axs.com/events) | Tickets & events | Cloudflare |
 | 94 | roblox | www.roblox.com | [link](https://www.roblox.com/discover) | Gaming & betting | Fastly Bot Management |
 | 95 | dicks | www.dickssportinggoods.com | [link](https://www.dickssportinggoods.com/f/mens-running-shoes) | Retail & ecommerce | Akamai Bot Manager |

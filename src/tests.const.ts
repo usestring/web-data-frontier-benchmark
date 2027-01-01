@@ -314,11 +314,11 @@ export const WEB_ACCESS_ALL_TESTS: WebAccessTestConfig[] = [
     containsText: "Motorhomes &amp; Campers for Sale",
   },
   {
-    name: "ebay",
-    url: "https://www.ebay.com/p/2328090248",
+    name: "Coupang",
+    url: "https://www.coupang.com/np/search?q=coffee",
     antibot: "akamai",
-    industry: "Marketplaces & classifieds",
-    containsText: "PNY GeForce RTX 4090 XLR8 Gaming VERTO EPIC-X RGB OC Triple Fan 24GB GDDR6X Graphics Card",
+    industry: "Retail & ecommerce",
+    containsText: "쿠팡 랭킹순",
   },
   {
     name: "chewy",
@@ -651,12 +651,11 @@ export const WEB_ACCESS_ALL_TESTS: WebAccessTestConfig[] = [
     containsText: "112 West 25th Street",
   },
   {
-    name: "kroger",
-    url: "https://www.kroger.com/p/kroger-vitamin-d-whole-milk/0001111041700",
+    name: "Business Wire",
+    url: "https://www.businesswire.com/newsroom",
     antibot: "akamai",
-    industry: "Grocery & food",
-    // Keep the "UPC: " prefix: the number alone is in the URL, which a block page can repeat.
-    containsText: "UPC: 0001111041700",
+    industry: "News & finance",
+    containsText: "Sorted by: Latest",
   },
   {
     name: "axs",
