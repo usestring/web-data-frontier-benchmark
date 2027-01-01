@@ -98,6 +98,8 @@ function padRow(cells: string[], widths: number[]): string {
   return cells.map((c, i) => c.padEnd(widths[i])).join(" | ");
 }
 
+const ROUTER_HEADING = "Routers (listed separately, not ranked)";
+
 /** Results that set the latency of a failed target. A router's successes are left out so it cannot move another provider's score. */
 function latencyPeers(runs: readonly ProviderRun[]): WebAccessBenchmarkResult[] {
   return runs.filter((run) => !isRouter(run.provider)).map((run) => run.result);
@@ -110,7 +112,7 @@ export function formatComparisonTable(runs: ProviderRun[], noSuccessfulProviderL
   const routers = runs.filter((run) => isRouter(run.provider));
   return [
     ...(ranked.length ? [formatTable(ranked, peers, noSuccessfulProviderLatencyMs)] : []),
-    ...(routers.length ? [`Routers (listed separately, not ranked)\n${formatTable(routers, peers, noSuccessfulProviderLatencyMs)}`] : [])
+    ...(routers.length ? [`${ROUTER_HEADING}\n${formatTable(routers, peers, noSuccessfulProviderLatencyMs)}`] : [])
   ].join("\n\n");
 }
 
@@ -156,26 +158,31 @@ export function formatVolumeTable(
   concurrency: number,
   noSuccessfulProviderLatencyMs = NO_SUCCESSFUL_PROVIDER_LATENCY_MS
 ): string {
-  const comparisonResults = runs.map((run) => run.result);
-  const scored = [...runs]
-    .sort((a, b) => b.result.overallSuccessRate - a.result.overallSuccessRate)
-    .map(({ provider, result }) => [
-      provider,
-      pct(result.overallSuccessRate),
-      secs(comparisonAverageLatencyMs(result, comparisonResults, noSuccessfulProviderLatencyMs)),
-      `${result.successfulRequests}/${result.totalRequests}`,
-      planLimitText(result.planLimit),
-      result.averageInFlight?.toFixed(1) ?? "-"
-    ]);
-  const unscored = notTested.map(({ provider, planLimit }) => [provider, "Not tested", "-", "-", planLimitText(planLimit), "-"]);
+  const comparisonResults = latencyPeers(runs);
+  const header = ["Provider", "Success Rate", "Latency Score", "Requests", "Plan Limit", "Avg Open"];
+  const row = ({ provider, result }: ProviderRun): string[] => [
+    provider,
+    pct(result.overallSuccessRate),
+    secs(comparisonAverageLatencyMs(result, comparisonResults, noSuccessfulProviderLatencyMs)),
+    `${result.successfulRequests}/${result.totalRequests}`,
+    planLimitText(result.planLimit),
+    result.averageInFlight?.toFixed(1) ?? "-"
+  ];
+  const section = (router: boolean): string[] => {
+    const scored = runs.filter((run) => isRouter(run.provider) === router);
+    const unscored = notTested.filter(({ provider }) => isRouter(provider) === router);
+    if (!scored.length && !unscored.length) return [];
+    const rows = [
+      ...scored.sort((a, b) => b.result.overallSuccessRate - a.result.overallSuccessRate).map(row),
+      ...unscored.map(({ provider, planLimit }) => [provider, "Not tested", "-", "-", planLimitText(planLimit), "-"])
+    ];
+    const notes = [...outageNotes(scored), ...unscored.map(({ provider, reason }) => `${provider}: not tested, ${reason}`)];
+    return ["", ...(router ? [ROUTER_HEADING] : []), renderTable(header, rows, notes)];
+  };
   return [
     `Volume pass: ${concurrency} requests at once. Separate from the main score.`,
-    "",
-    renderTable(
-      ["Provider", "Success Rate", "Latency Score", "Requests", "Plan Limit", "Avg Open"],
-      [...scored, ...unscored],
-      [...outageNotes(runs), ...notTested.map(({ provider, reason }) => `${provider}: not tested, ${reason}`)]
-    )
+    ...section(false),
+    ...section(true)
   ].join("\n");
 }
 
@@ -214,7 +221,7 @@ export function formatComparisonReport(
 /** The report for a run or a stored file: the volume table for a volume pass, the main one for everything else. */
 export function formatReport(runs: ProviderRun[], { settings, notTested = [] }: RunContext, noSuccessfulProviderLatencyMs = NO_SUCCESSFUL_PROVIDER_LATENCY_MS): string {
   if (!settings?.volume) return formatComparisonReport(runs, noSuccessfulProviderLatencyMs);
-  const comparisonResults = runs.map((run) => run.result);
+  const comparisonResults = latencyPeers(runs);
   return [
     formatVolumeTable(runs, notTested, settings.concurrency, noSuccessfulProviderLatencyMs),
     ...runs.map((run) => formatProviderSummary(run, comparisonResults, noSuccessfulProviderLatencyMs))

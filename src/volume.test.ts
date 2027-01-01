@@ -259,3 +259,25 @@ test("a volume pass gets its own table, and a normal or old file keeps the main 
   assert.doesNotMatch(main, /Volume|Plan Limit|Not tested/);
   assert.equal(formatReport([run], { settings: { ...settings, volume: false } }), main);
 });
+
+test("a volume pass lists routers apart and keeps them out of other providers' latency", async () => {
+  const direct = await scored("a");
+  const router = { ...(await scored("a")), provider: "scrapeops" };
+  const failed: ProviderRun = {
+    provider: "b",
+    result: { ...direct.result, results: direct.result.results.map((r) => ({ ...r, attempts: r.attempts.map((a) => ({ ...a, success: false })) })) }
+  };
+  const slow: ProviderRun = {
+    ...router,
+    result: { ...router.result, results: router.result.results.map((r) => ({ ...r, attempts: r.attempts.map((a) => ({ ...a, latencyMs: 9_000 })) })) }
+  };
+  const without = formatReport([direct, failed], { settings });
+  const report = formatReport([slow, direct, failed], { settings });
+  const [, ranked, routers] = report.split("\n\n");
+  assert.equal(ranked, without.split("\n\n")[1].split("\n\n")[0]);
+  assert.match(routers, /^Routers \(listed separately, not ranked\)\nProvider/);
+  assert.match(routers, /^scrapeops +\| 100\.0% +\| 9\.00s/m);
+  const notTested = [{ provider: "scrapeops", planLimit: 5, reason: "our plan allows 5 at once" }];
+  const untested = formatReport([direct], { settings, notTested });
+  assert.ok(untested.indexOf("Routers (") < untested.indexOf("Not tested") && untested.includes("Routers ("));
+});
