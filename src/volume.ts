@@ -59,7 +59,8 @@ export async function checkCapacity(
   target: WebAccessTestConfig,
   concurrency: number,
   startRate: number | undefined,
-  timeoutMs: number
+  timeoutMs: number,
+  warn: (message: string) => void = () => {}
 ): Promise<string | undefined> {
   const requests = await startPaced(concurrency, startRate, async (i) => {
     // A different address each time, so no provider can answer two requests with one fetch.
@@ -77,8 +78,13 @@ export async function checkCapacity(
   if (Math.min(...requests.map((r) => r.doneAt)) <= Math.max(...requests.map((r) => r.sentAt))) {
     return `capacity check: the page answered before all ${concurrency} requests were open`;
   }
-  // A provider that queues what is over the limit still returns every page, but the queued ones take far longer.
-  const latencies = requests.map((r) => r.latencyMs);
-  if (Math.max(...latencies) > 1.5 * Math.min(...latencies)) return "capacity check: some requests took over 1.5 times as long as others, as if queued";
+  // A provider that queues most of the requests returns every page, but the typical one takes far longer than the
+  // fastest. A few slow ones prove nothing: providers also retry a slow page on their own, even at 2 requests at once.
+  const latencies = requests.map((r) => r.latencyMs).sort((a, b) => a - b);
+  const [fastest, median, slowest] = [latencies[0], latencies[latencies.length >> 1], latencies[latencies.length - 1]];
+  if (median > 2 * fastest) return "capacity check: most requests took over twice as long as the fastest, as if queued";
+  if (slowest > 1.5 * fastest) {
+    warn(`the slowest request took ${(slowest / fastest).toFixed(1)} times as long as the fastest; check that our plan is not queueing a few`);
+  }
   return undefined;
 }

@@ -197,6 +197,22 @@ test("the capacity check needs every request open together and answered", async 
   assert.equal(urls.size, 25);
 });
 
+test("a few slow requests only warn", async () => {
+  let n = 0;
+  const retrying: Provider = {
+    name: "retry",
+    envKeys: [],
+    fetch: async () => {
+      await sleep(++n % 5 === 0 ? 500 : 200);
+      return { body: "page", statusCode: 200 };
+    }
+  };
+  const warnings: string[] = [];
+  const target = { name: "capacity", url: "https://slow.test/", containsText: "page" };
+  assert.equal(await checkCapacity(makeExecutor(retrying), target, 25, undefined, 5_000, (m) => warnings.push(m)), undefined);
+  assert.equal(warnings.length, 1);
+});
+
 test("the capacity page must be given and must not be example.com", () => {
   assert.throws(() => capacityTarget(undefined, "x"), /--capacity-url/);
   assert.throws(() => capacityTarget("https://slow.test/", undefined), /--capacity-text/);
