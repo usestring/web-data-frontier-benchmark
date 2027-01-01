@@ -161,7 +161,7 @@ The rules are the same for every provider, String included:
    provider allows. A provider whose limit is missing or lower than the number being tested is sent nothing and is
    listed as "Not tested", with our limit. That describes the plan we hold, not the provider.
 2. **Capacity is checked first.** Each provider fetches a slow page we host with all the requests open at once. If any
-   request fails, or some wait for others to finish, the provider is listed as "Not tested".
+   request fails, or most of them seem to wait in a queue, the provider is listed as "Not tested".
 3. **Going over our plan's limit voids the pass.** If that happens during the pass, the provider gets no rate and no
    rank. We fix the plan and run that provider again in full.
 4. **Other throttling counts.** If the provider limits us while we are within our plan, or the site itself answers 429,

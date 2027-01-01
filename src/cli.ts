@@ -254,7 +254,9 @@ async function main(): Promise<void> {
   if (capacity) {
     // One provider at a time: the page must carry one provider's requests, not everyone's.
     for (const provider of active) {
-      const reason = await checkCapacity(makeExecutor(provider), capacity, config.concurrency, config.startRate, config.timeoutMs);
+      const reason = await checkCapacity(makeExecutor(provider), capacity, config.concurrency, config.startRate, config.timeoutMs, (message) =>
+        console.log(`  ! ${provider.name} ${message}`)
+      );
       console.log(`  ${reason ? "✗" : "✓"} ${provider.name} ${reason ?? `capacity check: ${config.concurrency} requests open at once`}`);
       if (reason) notTested.push({ provider: provider.name, planLimit: limits!.get(provider.name)!.limit, reason });
     }
