@@ -36,7 +36,7 @@ export const oxylabs: Provider = {
       const response = await axios.request<string>({
         url,
         method: "GET",
-        headers: { "X-Oxylabs-Geo-Location": "United States" },
+        // No X-Oxylabs-Geo-Location: a country name is rejected with a 400 for Amazon URLs
         httpsAgent: agent(),
         proxy: false,
         responseType: "text",

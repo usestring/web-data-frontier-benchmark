@@ -24,7 +24,7 @@ const client = lazy(() =>
   })
 );
 
-/** Decodo Web Scraping API — universal target, premium pool, raw HTML. https://help.decodo.com/docs */
+/** Decodo Web Scraping API — premium pool, raw HTML. https://help.decodo.com/docs */
 export const decodo: Provider = {
   name: "decodo",
   envKeys: ["DECODO_API_KEY"],
@@ -33,8 +33,9 @@ export const decodo: Provider = {
       const response = await client().request<{ results?: Array<{ content?: string; status_code?: number }> }>({
         url: endpoint().path,
         method: "POST",
-        // universal target + premium proxy pool + JS rendering = strongest anti-bot bypass returning raw HTML
-        data: { url, target: "universal", proxy_pool: "premium", headless: "html" },
+        // premium proxy pool + JS rendering = strongest anti-bot bypass returning raw HTML. No `target`: naming
+        // "universal" makes the API reject Amazon, Google and Bing URLs with a 400 before fetching them.
+        data: { url, proxy_pool: "premium", headless: "html" },
         signal,
         timeout: timeoutMs
       });
