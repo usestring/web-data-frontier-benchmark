@@ -1,6 +1,6 @@
 import axios from "axios";
 import type { Provider } from "../types.js";
-import { httpErrorMessage, lazy, requireEnv } from "./_shared.js";
+import { lazy, requestError, requireEnv } from "./_shared.js";
 
 const client = lazy(() =>
   axios.create({
@@ -28,7 +28,8 @@ export const massive: Provider = {
 
       return { body: typeof response.data === "string" ? response.data : String(response.data ?? ""), statusCode: response.status };
     } catch (e) {
-      throw new Error(httpErrorMessage("Massive", e));
+      // Massive documents no 429, so one is recorded as unclear.
+      throw requestError("Massive", e);
     }
   },
 };

@@ -1,6 +1,6 @@
 import axios from "axios";
 import type { Provider } from "../types.js";
-import { httpErrorMessage, lazy, requireEnv } from "./_shared.js";
+import { lazy, requestError, requireEnv, type ThrottleSignal } from "./_shared.js";
 
 const client = lazy(() =>
   axios.create({
@@ -9,6 +9,9 @@ const client = lazy(() =>
     headers: { "x-api-key": requireEnv("SCRAPINGANT_API_KEY") }
   })
 );
+
+/** ScrapingAnt documents one account limit, a 409 on the free plan, and no 429. */
+export const scrapingantThrottle: ThrottleSignal = ({ status }) => (status === 409 ? "account" : undefined);
 
 /** ScrapingAnt — /v2/general returns raw HTML. https://docs.scrapingant.com/api-basics */
 export const scrapingant: Provider = {
@@ -27,7 +30,7 @@ export const scrapingant: Provider = {
 
       return { body: typeof response.data === "string" ? response.data : "", statusCode: response.status };
     } catch (e) {
-      throw new Error(httpErrorMessage("ScrapingAnt", e));
+      throw requestError("ScrapingAnt", e, scrapingantThrottle);
     }
   }
 };

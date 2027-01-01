@@ -2,7 +2,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { normalizeBody } from "./check.js";
 import { makeExecutor } from "./runner.js";
-import type { AttemptResult, Provider, ProviderFetchResult, RequestExecutorFn, WebAccessTestConfig } from "./types.js";
+import type { AttemptResult, Provider, ProviderFetchResult, RequestExecutorFn, Throttle, WebAccessTestConfig } from "./types.js";
 
 /** Bodies larger than this are truncated on disk; the sidecar records the full size. */
 export const MAX_FAILURE_BODY_BYTES = 2 * 1024 * 1024;
@@ -29,6 +29,8 @@ export interface FailureRecord {
   bodyFile: string | null;
   bodyBytes: number;
   bodyTruncated: boolean;
+  /** Who throttled the request; null when it was not throttled. */
+  throttle: Throttle | null;
 }
 
 function safeName(name: string): string {
@@ -80,7 +82,8 @@ export function writeFailure(
     timestamp: now.toISOString(),
     bodyFile,
     bodyBytes,
-    bodyTruncated
+    bodyTruncated,
+    throttle: result.throttle ?? null
   };
   writeFileSync(join(providerDir, `${stem}.json`), `${JSON.stringify(record, null, 2)}\n`);
   return record;

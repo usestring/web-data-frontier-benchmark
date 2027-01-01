@@ -1,6 +1,6 @@
 import scrapingbee from "scrapingbee";
 import type { Provider } from "../types.js";
-import { httpErrorMessage, lazy, requireEnv } from "./_shared.js";
+import { lazy, own429IsPlanLimit, requestError, requireEnv } from "./_shared.js";
 
 const client = lazy(() => new scrapingbee.ScrapingBeeClient(requireEnv("SCRAPINGBEE_API_KEY")));
 
@@ -29,7 +29,8 @@ export const scrapingbeeProvider: Provider = {
       // the pre-redirect status, so a page that redirected and then loaded would read as a 3xx failure.
       return { body: json.body ?? "", statusCode: response.status };
     } catch (e) {
-      throw new Error(httpErrorMessage("ScrapingBee", e));
+      // ScrapingBee documents 429 as the plan's concurrency limit and turns a target's 429 into a 500.
+      throw requestError("ScrapingBee", e, own429IsPlanLimit);
     }
   }
 };

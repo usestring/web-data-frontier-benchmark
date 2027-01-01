@@ -1,6 +1,6 @@
 import axios from "axios";
 import type { Provider } from "../types.js";
-import { httpErrorMessage, lazy, requireEnv } from "./_shared.js";
+import { bodyFields, lazy, requestError, requireEnv, type ThrottleSignal } from "./_shared.js";
 
 const client = lazy(() =>
   axios.create({
@@ -8,6 +8,10 @@ const client = lazy(() =>
     headers: { Authorization: `Bearer ${requireEnv("CONTEXT_DEV_API_KEY")}` }
   })
 );
+
+/** Context.dev documents RATE_LIMITED as our plan's limit; a page it cannot load is a WEBSITE_* code with another status. */
+export const contextDevThrottle: ThrottleSignal = ({ status, data }) =>
+  status === 429 && bodyFields(data).error_code === "RATE_LIMITED" ? "account" : undefined;
 
 /** Context.dev Scrape HTML API — bot-detection bypass + proxy escalation are automatic. https://docs.context.dev */
 export const contextDev: Provider = {
@@ -26,7 +30,7 @@ export const contextDev: Provider = {
 
       return { body: response.data.html ?? "", statusCode: response.status };
     } catch (e) {
-      throw new Error(httpErrorMessage("Context.dev", e));
+      throw requestError("Context.dev", e, contextDevThrottle);
     }
   }
 };

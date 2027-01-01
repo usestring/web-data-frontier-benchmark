@@ -1,13 +1,15 @@
 import "dotenv/config";
 import { extname, join } from "node:path";
 import { rmSync } from "node:fs";
-import { formatComparisonReport, saveComparisonReport, saveResultsJSON, type ProviderRun } from "./format.js";
+import { formatReport, saveComparisonReport, saveResultsJSON, type ProviderRun, type RunContext } from "./format.js";
 import { PROVIDERS } from "./providers/index.js";
 import { makeRecordingExecutor } from "./failures.js";
 import { CONTROL_TARGET, DEFAULT_HEALTH_CHECK } from "./health.js";
+import { shuffled, SiteGap } from "./pacing.js";
 import { makeExecutor, runWebAccessBenchmarkSuite } from "./runner.js";
 import { WEB_ACCESS_ALL_TESTS, WEB_ACCESS_BENCHMARK_CONFIG } from "./tests.const.js";
-import type { Provider, WebAccessBenchmarkConfig, WebAccessTestConfig } from "./types.js";
+import type { NotTested, Provider, RunSettings, WebAccessBenchmarkConfig, WebAccessTestConfig } from "./types.js";
+import { belowLimit, capacityTarget, checkCapacity, readLimits, VOLUME_DEFAULTS } from "./volume.js";
 
 interface CliOptions {
   providers?: string[];
@@ -19,6 +21,13 @@ interface CliOptions {
   reportOut?: string;
   failuresDir?: string;
   noHealthCheck?: boolean;
+  volumeLimits?: string;
+  capacityUrl?: string;
+  capacityText?: string;
+  startRate?: number;
+  siteGapMs?: number;
+  delayMs?: number;
+  seed?: number;
   help: boolean;
 }
 
@@ -27,6 +36,11 @@ function parseArgs(argv: string[]): CliOptions {
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     const next = (): string => argv[++i];
+    const nextNumber = (): number => {
+      const value = Number(next());
+      if (!(value >= 0)) throw new Error(`${arg} needs a number`);
+      return value;
+    };
     switch (arg) {
       case "--providers":
         opts.providers = next().split(",").map((s) => s.trim()).filter(Boolean);
@@ -54,6 +68,28 @@ function parseArgs(argv: string[]): CliOptions {
         break;
       case "--no-health-check":
         opts.noHealthCheck = true;
+        break;
+      case "--volume-limits":
+        opts.volumeLimits = next();
+        if (!opts.volumeLimits) throw new Error("--volume-limits needs a file");
+        break;
+      case "--capacity-url":
+        opts.capacityUrl = next();
+        break;
+      case "--capacity-text":
+        opts.capacityText = next();
+        break;
+      case "--start-rate":
+        opts.startRate = nextNumber();
+        break;
+      case "--site-gap-ms":
+        opts.siteGapMs = nextNumber();
+        break;
+      case "--delay-ms":
+        opts.delayMs = nextNumber();
+        break;
+      case "--seed":
+        opts.seed = nextNumber();
         break;
       case "-h":
       case "--help":
@@ -85,7 +121,18 @@ Options:
                        (body as scored, capped at 2 MB) plus a .json sidecar (status, latency, error, trace id)
   --no-health-check    Never check whether a failing provider is down (default: check, wait and redo; if it
                        stays down, stop it, leave it out of the results and exit 1)
+  --delay-ms <n>       Wait before each request on each parallel slot (default: ${WEB_ACCESS_BENCHMARK_CONFIG.delayBetweenRequestsMs})
+  --start-rate <n>     Open this many requests a second until all parallel slots are in use (default: all at once)
+  --site-gap-ms <n>    Minimum time between requests to one site, shared by all providers (default: none)
+  --seed <n>           Run the providers in the random order this number gives (default: listed order)
   -h, --help           Show this help
+
+Volume pass (a separate table; see the README):
+  --volume-limits <file>  Run a volume pass, with each provider's plan limit read from this JSON file. Changes the
+                       defaults to --concurrency ${VOLUME_DEFAULTS.concurrency} --provider-concurrency ${VOLUME_DEFAULTS.providerConcurrency} --start-rate ${VOLUME_DEFAULTS.startRate} --site-gap-ms ${VOLUME_DEFAULTS.siteGapMs}
+                       --delay-ms ${VOLUME_DEFAULTS.delayBetweenRequestsMs} and a random provider order
+  --capacity-url <url> Slow page you host, for the capacity check (required for a volume pass)
+  --capacity-text <s>  Text that page contains (required for a volume pass)
 
 Set provider API keys in a .env file (see .env.example). A provider runs only when all of
 its required keys are present.
@@ -143,25 +190,48 @@ async function main(): Promise<void> {
     return;
   }
 
-  const { active, skipped } = selectProviders(opts);
+  const selected = selectProviders(opts);
+  const { skipped } = selected;
+  let { active } = selected;
   const tests = selectTests(opts);
+  const limits = opts.volumeLimits ? readLimits(opts.volumeLimits) : undefined;
+  if (!limits && (opts.capacityUrl || opts.capacityText)) throw new Error("--capacity-url and --capacity-text only apply with --volume-limits");
+  const capacity = limits && capacityTarget(opts.capacityUrl, opts.capacityText);
 
   const config: WebAccessBenchmarkConfig = {
     ...WEB_ACCESS_BENCHMARK_CONFIG,
+    ...(limits ? { ...VOLUME_DEFAULTS, volume: true } : {}),
     ...(opts.attempts ? { attemptsPerTest: opts.attempts } : {}),
     ...(opts.concurrency ? { concurrency: opts.concurrency } : {}),
     ...(opts.providerConcurrency ? { providerConcurrency: opts.providerConcurrency } : {}),
+    ...(opts.startRate !== undefined ? { startRate: opts.startRate } : {}),
+    ...(opts.delayMs !== undefined ? { delayBetweenRequestsMs: opts.delayMs } : {}),
     ...(opts.noHealthCheck ? {} : { healthCheck: DEFAULT_HEALTH_CHECK })
   };
+  const siteGapMs = opts.siteGapMs ?? (limits ? VOLUME_DEFAULTS.siteGapMs : 0);
+  if (siteGapMs > 0) config.siteGap = new SiteGap(siteGapMs);
+
+  const notTested: NotTested[] = [];
+  if (limits) {
+    notTested.push(...active.flatMap((p) => belowLimit(p.name, limits, config.concurrency) ?? []));
+    active = active.filter((p) => !notTested.some((n) => n.provider === p.name));
+  }
+  const seed = opts.seed ?? (limits ? Math.floor(Math.random() * 2 ** 32) : undefined);
+  if (seed !== undefined) active = shuffled(active, seed);
 
   console.log(`\nActive providers (${active.length}): ${active.map((p) => p.name).join(", ") || "none"}`);
   if (skipped.length) console.log(`Skipped: ${skipped.join(", ")}`);
+  for (const { provider, reason } of notTested) console.log(`Not tested: ${provider} (${reason})`);
   console.log(
     `Tests: ${tests.length} | attempts: ${config.attemptsPerTest} | concurrency: ${config.concurrency} | provider-concurrency: ${config.providerConcurrency}\n`
   );
 
   if (active.length === 0) {
-    console.error("No active providers — set at least one provider's API key in .env. See --help.");
+    console.error(
+      notTested.length > 0
+        ? `No provider's plan is known to allow ${config.concurrency} requests at once, so nothing was run.`
+        : "No active providers — set at least one provider's API key in .env. See --help."
+    );
     process.exitCode = 1;
     return;
   }
@@ -181,6 +251,30 @@ async function main(): Promise<void> {
     }
   }
 
+  if (capacity) {
+    // One provider at a time: the page must carry one provider's requests, not everyone's.
+    for (const provider of active) {
+      const reason = await checkCapacity(makeExecutor(provider), capacity, config.concurrency, config.startRate, config.timeoutMs);
+      console.log(`  ${reason ? "✗" : "✓"} ${provider.name} ${reason ?? `capacity check: ${config.concurrency} requests open at once`}`);
+      if (reason) notTested.push({ provider: provider.name, planLimit: limits!.get(provider.name)!.limit, reason });
+    }
+    active = active.filter((p) => !notTested.some((n) => n.provider === p.name));
+  }
+
+  const settings: RunSettings = {
+    volume: Boolean(limits),
+    timeoutMs: config.timeoutMs,
+    concurrency: config.concurrency,
+    providerConcurrency: config.providerConcurrency,
+    delayBetweenRequestsMs: config.delayBetweenRequestsMs,
+    startRate: config.startRate || null,
+    siteGapMs,
+    order: seed === undefined ? "listed" : "random",
+    ...(seed === undefined ? {} : { seed }),
+    providerOrder: active.map((p) => p.name)
+  };
+  const context: RunContext = { settings, ...(limits ? { notTested } : {}) };
+
   const timestamp = new Date().toISOString().replace(/[:.]/g, "-");
   const outPath = opts.out ?? join("results", `benchmark-${timestamp}.json`);
   const reportPath = opts.reportOut ?? defaultReportPath(outPath);
@@ -196,8 +290,9 @@ async function main(): Promise<void> {
       const provider = active[providerIndex];
       const executor = opts.failuresDir ? makeRecordingExecutor(provider, opts.failuresDir) : makeExecutor(provider);
       const result = await runWebAccessBenchmarkSuite(tests, executor, config, provider.name);
+      if (limits) result.planLimit = limits.get(provider.name)!.limit;
       runs[providerIndex] = { provider: provider.name, result };
-      saveResultsJSON(runs.filter((run) => run && !run.result.stoppedReason), partialPath);
+      saveResultsJSON(runs.filter((run) => run && !run.result.stoppedReason), partialPath, undefined, context);
     }
   }
   const providerWorkers = Math.min(config.providerConcurrency, active.length);
@@ -212,7 +307,8 @@ async function main(): Promise<void> {
   if (stopped.length > 0) {
     // A stopped provider has no comparable score, so it is saved apart from the results.
     const stoppedPath = outPath.replace(/\.json$/, "") + ".stopped.json";
-    saveResultsJSON(stopped, stoppedPath);
+    saveResultsJSON(stopped, stoppedPath, undefined, { settings });
+    if (limits) notTested.push(...stopped.map(({ provider, result }) => ({ provider, planLimit: result.planLimit, reason: result.stoppedReason! })));
     for (const { provider, result } of stopped) {
       console.error(`\n${provider} was stopped after ${result.totalRequests} attempts and is not in the results: ${result.stoppedReason}`);
     }
@@ -225,11 +321,11 @@ async function main(): Promise<void> {
     return;
   }
 
-  const report = formatComparisonReport(completed, config.timeoutMs);
+  const report = formatReport(completed, context, config.timeoutMs);
   console.log("\n=== Comparison ===");
   console.log(report);
 
-  saveResultsJSON(completed, outPath);
+  saveResultsJSON(completed, outPath, undefined, context);
   saveComparisonReport(report, reportPath);
   rmSync(partialPath, { force: true });
   console.log(`\nSaved results to ${outPath}`);

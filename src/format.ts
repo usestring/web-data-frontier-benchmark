@@ -1,6 +1,6 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
-import type { WebAccessAggregatedResult, WebAccessBenchmarkResult } from "./types.js";
+import type { NotTested, PlanLimit, RunSettings, WebAccessAggregatedResult, WebAccessBenchmarkResult } from "./types.js";
 
 export interface ProviderRun {
   provider: string;
@@ -12,6 +12,15 @@ export interface MergeSource {
   file: string;
   generatedAt?: string;
   providers: string[];
+  seed?: number;
+  providerOrder?: string[];
+}
+
+/** What a results file records besides the scores. Files from before January 2027 have neither field. */
+export interface RunContext {
+  settings?: RunSettings;
+  /** Volume pass only. */
+  notTested?: NotTested[];
 }
 
 const pct = (n: number): string => `${(n * 100).toFixed(1)}%`;
@@ -104,12 +113,51 @@ export function formatComparisonTable(runs: ProviderRun[], noSuccessfulProviderL
       ];
     });
 
-  const widths = header.map((h, i) => Math.max(h.length, ...rows.map((row) => row[i].length)));
-  const divider = widths.map((w) => "-".repeat(w)).join("-+-");
-  const notes = runs
+  return renderTable(header, rows, outageNotes(runs));
+}
+
+function outageNotes(runs: ProviderRun[]): string[] {
+  return runs
     .filter((run) => run.result.discardedAttempts?.length)
     .map((run) => `${run.provider}: ${run.result.discardedAttempts!.length} attempts made again after an outage`);
+}
+
+function renderTable(header: string[], rows: string[][], notes: string[]): string {
+  const widths = header.map((h, i) => Math.max(h.length, ...rows.map((row) => row[i].length)));
+  const divider = widths.map((w) => "-".repeat(w)).join("-+-");
   return [padRow(header, widths), divider, ...rows.map((row) => padRow(row, widths)), ...(notes.length ? ["", ...notes] : [])].join("\n");
+}
+
+const planLimitText = (limit: PlanLimit | undefined): string => (limit === undefined ? "Unknown" : limit === "none" ? "No limit" : String(limit));
+
+/** The volume pass's own table. Its rates are never combined with the main score. */
+export function formatVolumeTable(
+  runs: ProviderRun[],
+  notTested: readonly NotTested[],
+  concurrency: number,
+  noSuccessfulProviderLatencyMs = NO_SUCCESSFUL_PROVIDER_LATENCY_MS
+): string {
+  const comparisonResults = runs.map((run) => run.result);
+  const scored = [...runs]
+    .sort((a, b) => b.result.overallSuccessRate - a.result.overallSuccessRate)
+    .map(({ provider, result }) => [
+      provider,
+      pct(result.overallSuccessRate),
+      secs(comparisonAverageLatencyMs(result, comparisonResults, noSuccessfulProviderLatencyMs)),
+      `${result.successfulRequests}/${result.totalRequests}`,
+      planLimitText(result.planLimit),
+      result.averageInFlight?.toFixed(1) ?? "-"
+    ]);
+  const unscored = notTested.map(({ provider, planLimit }) => [provider, "Not tested", "-", "-", planLimitText(planLimit), "-"]);
+  return [
+    `Volume pass: ${concurrency} requests at once. Separate from the main score.`,
+    "",
+    renderTable(
+      ["Provider", "Success Rate", "Latency Score", "Requests", "Plan Limit", "Avg Open"],
+      [...scored, ...unscored],
+      [...outageNotes(runs), ...notTested.map(({ provider, reason }) => `${provider}: not tested, ${reason}`)]
+    )
+  ].join("\n");
 }
 
 /** Per-test breakdown for a single provider. */
@@ -144,6 +192,16 @@ export function formatComparisonReport(
   ].join("\n");
 }
 
+/** The report for a run or a stored file: the volume table for a volume pass, the main one for everything else. */
+export function formatReport(runs: ProviderRun[], { settings, notTested = [] }: RunContext, noSuccessfulProviderLatencyMs = NO_SUCCESSFUL_PROVIDER_LATENCY_MS): string {
+  if (!settings?.volume) return formatComparisonReport(runs, noSuccessfulProviderLatencyMs);
+  const comparisonResults = runs.map((run) => run.result);
+  return [
+    formatVolumeTable(runs, notTested, settings.concurrency, noSuccessfulProviderLatencyMs),
+    ...runs.map((run) => formatProviderSummary(run, comparisonResults, noSuccessfulProviderLatencyMs))
+  ].join("\n");
+}
+
 function writeOutput(outPath: string, contents: string): void {
   mkdirSync(dirname(outPath), { recursive: true });
   writeFileSync(outPath, contents);
@@ -154,10 +212,11 @@ export function saveComparisonReport(report: string, outPath: string): void {
 }
 
 /** Persist the full structured results (every attempt) for later analysis. */
-export function saveResultsJSON(runs: ProviderRun[], outPath: string, mergedFrom?: MergeSource[]): void {
+export function saveResultsJSON(runs: ProviderRun[], outPath: string, mergedFrom?: MergeSource[], context: RunContext = {}): void {
   const payload = {
     generatedAt: new Date().toISOString(),
     ...(mergedFrom ? { mergedFrom } : {}),
+    ...context,
     providers: runs.map((r) => ({ provider: r.provider, ...r.result }))
   };
   writeOutput(outPath, JSON.stringify(payload, null, 2));

@@ -1,6 +1,6 @@
 import axios from "axios";
 import type { Provider } from "../types.js";
-import { httpErrorMessage, lazy, requireEnv } from "./_shared.js";
+import { lazy, own429IsPlanLimit, requestError, requireEnv } from "./_shared.js";
 
 const client = lazy(() =>
   axios.create({
@@ -14,7 +14,11 @@ const client = lazy(() =>
 
 interface FirecrawlScrapeData {
   rawHtml?: string;
-  metadata?: { statusCode?: number };
+  metadata?: {
+    statusCode?: number;
+    /** The request waited in our account's queue because the plan's concurrency limit was reached. */
+    concurrencyLimited?: boolean;
+  };
 }
 
 /** Firecrawl — POST /v2/scrape, rawHtml format, vendor-default proxy path, cache disabled. https://docs.firecrawl.dev */
@@ -47,9 +51,14 @@ export const firecrawl: Provider = {
       }
 
       const data = response.data.data;
-      return { body: data.rawHtml ?? "", statusCode: data.metadata?.statusCode ?? response.status };
+      return {
+        body: data.rawHtml ?? "",
+        statusCode: data.metadata?.statusCode ?? response.status,
+        ...(data.metadata?.concurrencyLimited ? { throttle: "account" as const } : {})
+      };
     } catch (e) {
-      throw new Error(httpErrorMessage("Firecrawl", e));
+      // Firecrawl documents its own 429 as the plan's rate or concurrency limit; the target's status is in `metadata`.
+      throw requestError("Firecrawl", e, own429IsPlanLimit);
     }
   }
 };
