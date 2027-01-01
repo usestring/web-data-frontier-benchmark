@@ -326,6 +326,12 @@ a page loaded for us did not decide which other sites were listed.
 Business Wire's expected text was changed after the trial, because Seltz returns the correct page without the first
 text. Recounting the saved trial pages with the new text gives the same results.
 
+A second January list, beyond our usual limit of 25 candidates a month, tried harder pages on sites already in the
+suite: filtered searches, review pages, financial tables and category listings. Of 25 pages drafted, 8 were held
+before any provider was tried, because we could not open the page or could not choose a fair expected text. The
+same four providers tried the other 17, 5 attempts each, and passed 336 of 340. Every page passed at least 18 of
+20, so none went in and the current pages stay.
+
 This is the set for the January 2027 run. The December 29, 2026 run used the same set with Kroger and eBay in
 place of Business Wire and Coupang. Each run's own set is in its results file.
 
