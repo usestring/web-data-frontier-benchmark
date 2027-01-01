@@ -7,6 +7,7 @@ export { WEB_ACCESS_ALL_TESTS, WEB_ACCESS_BENCHMARK_CONFIG } from "./tests.const
 export { shuffled, SiteGap } from "./pacing.js";
 export { belowLimit, capacityTarget, checkCapacity, parseLimits, readLimits, VOLUME_DEFAULTS, type ProviderLimit } from "./volume.js";
 export { PROVIDERS, getProvider } from "./providers/index.js";
+export { isRouter } from "./routers.js";
 export {
   comparisonAverageLatencyMs,
   comparisonLatencyMs,

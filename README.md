@@ -62,7 +62,8 @@ Latency is an equal-weighted average across target URLs. For a provider that ret
 the target score is the nearest-rank 75th percentile of its successful attempt latencies; failed attempts
 do not contribute a fast response time. For a provider with no verified-content response for a target, the
 score is the nearest-rank 75th percentile of the successful providers' target scores. If nobody succeeds
-on a target, the score is the benchmark's 90-second timeout. Nearest-rank p75 uses
+on a target, the score is the benchmark's 90-second timeout. Routers' results never set another provider's
+latency score (see [Routers](#routers)). Nearest-rank p75 uses
 `ceil(0.75 × n)`: one successful value uses that value, two use the slower value, and five use the fourth
 value after sorting fastest to slowest.
 
@@ -238,7 +239,7 @@ npm run analyze -- --in official_results/benchmark-2026-12-29T23-36-59-172Z.json
 | zyte                               | `ZYTE_API_KEY`                                            |
 | scrapfly                           | `SCRAPFLY_API_KEY`                                        |
 | scrapedo (Scrape.do)               | `SCRAPEDO_API_KEY`                                        |
-| scrapeops (ScrapeOps Proxy API)    | `SCRAPEOPS_API_KEY`                                       |
+| scrapeops ([router](#routers))     | `SCRAPEOPS_API_KEY`                                       |
 | scraperapi                         | `SCRAPERAPI_API_KEY`                                      |
 | scrapingant                        | `SCRAPINGANT_API_KEY`                                     |
 | scrapingbee                        | `SCRAPINGBEE_API_KEY`                                     |
@@ -254,6 +255,13 @@ npm run analyze -- --in official_results/benchmark-2026-12-29T23-36-59-172Z.json
 | olostep                            | `OLOSTEP_API_KEY`                                          |
 | seltz                              | `SELTZ_API_KEY`                                           |
 | string                             | `STRING_API_KEY`                                          |
+
+### Routers
+
+A router sells access to other companies' scraping APIs through one key and picks one of them for each request.
+ScrapeOps is the only router here. Routers run on the same targets, attempts and settings as every other
+provider, but the report lists them in their own section, unranked, because they can send requests to providers
+that are already in the table. A target a router fails takes its latency from the direct providers.
 
 ## Programmatic use
 
