@@ -1,6 +1,6 @@
 import axios from "axios";
 import type { Provider } from "../types.js";
-import { httpErrorMessage, lazy, requireEnv } from "./_shared.js";
+import { lazy, own429IsPlanLimit, requestError, requireEnv } from "./_shared.js";
 
 const client = lazy(() =>
   axios.create({
@@ -30,7 +30,9 @@ export const scrapingdog: Provider = {
 
       return { body: typeof response.data === "string" ? response.data : String(response.data ?? ""), statusCode: response.status };
     } catch (e) {
-      throw new Error(httpErrorMessage("Scrapingdog", e));
+      // Scrapingdog documents 429 as the plan's limit. It does not document what a target's 429 becomes; in our runs
+      // it has answered 400 or 500 on sites that send one.
+      throw requestError("Scrapingdog", e, own429IsPlanLimit);
     }
   }
 };

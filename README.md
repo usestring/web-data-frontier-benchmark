@@ -10,42 +10,51 @@ Read the full write-up: [The Web Scraping Benchmark Problem](https://www.usestri
 
 ## Results
 
-Official run: **November 20, 2026** (100 targets × 5 attempts × 17 providers = 8,500 requests;
-raw data in [`official_results/benchmark-2026-11-20T17-19-35-469Z.json`](official_results/benchmark-2026-11-20T17-19-35-469Z.json)).
+Official run: **December 29, 2026** (100 targets × 5 attempts × 19 providers = 9,500 requests;
+raw data in [`official_results/benchmark-2026-12-29T23-36-59-172Z.json`](official_results/benchmark-2026-12-29T23-36-59-172Z.json)).
 
 | Rank | Provider    | Success rate | Latency score |  Passed |
 | ---: | ----------- | -----------: | ------------: | ------: |
-|    1 | string      |        99.8% |         4.40s | 499/500 |
-|    2 | scrapedo    |        91.2% |         8.59s | 456/500 |
-|    3 | scrapfly    |        89.2% |        19.91s | 446/500 |
-|    4 | context_dev |        88.4% |        15.73s | 442/500 |
-|    5 | apify       |        85.4% |        19.73s | 427/500 |
-|    6 | firecrawl   |        83.0% |         9.57s | 415/500 |
-|    7 | scrapingbee |        76.8% |        22.00s | 384/500 |
-|    8 | scraperapi  |        71.2% |        15.14s | 356/500 |
-|    9 | zyte        |        67.4% |        19.48s | 337/500 |
-|   10 | decodo      |        66.6% |        25.57s | 333/500 |
-|   11 | bright      |        66.2% |        32.09s | 331/500 |
-|   12 | nimble      |        55.6% |        19.50s | 278/500 |
-|   13 | oxylabs     |        48.4% |        19.03s | 242/500 |
-|   14 | zenrows     |        37.6% |        21.72s | 188/500 |
-|   15 | scrapingdog |        37.0% |        22.69s | 185/500 |
-|   16 | scrapingant |        32.8% |        19.23s | 164/500 |
-|   17 | browserbase |        22.8% |        19.55s | 114/500 |
+|    1 | string      |        99.6% |         5.04s | 498/500 |
+|    2 | olostep     |        95.8% |         9.15s | 479/500 |
+|    3 | context_dev |        94.0% |        11.33s | 470/500 |
+|    4 | scrapfly    |        91.6% |        15.70s | 458/500 |
+|    5 | scrapedo    |        91.2% |         6.86s | 456/500 |
+|    6 | apify       |        86.2% |        17.35s | 431/500 |
+|    7 | firecrawl   |        81.8% |         8.47s | 409/500 |
+|    8 | scraperapi  |        77.6% |        11.99s | 388/500 |
+|    9 | scrapingbee |        76.6% |        27.11s | 383/500 |
+|   10 | seltz       |        76.4% |        12.13s | 382/500 |
+|   11 | bright      |        74.6% |        20.71s | 373/500 |
+|   12 | decodo      |        66.6% |        25.19s | 333/500 |
+|   13 | zenrows     |        65.2% |        18.41s | 326/500 |
+|   14 | zyte        |        58.6% |        17.81s | 293/500 |
+|   15 | nimble      |        53.6% |        20.30s | 268/500 |
+|   16 | oxylabs     |        45.6% |        16.86s | 228/500 |
+|   17 | scrapingdog |        45.0% |        19.74s | 225/500 |
+|   18 | browserbase |        33.8% |        14.84s | 169/500 |
+|   19 | scrapingant |        31.8% |        15.33s | 159/500 |
 
 Notes on this run:
 
-- 27 of the 100 targets are new since the October run, replacing sites that nearly every provider passed.
-- Massive is not included: its account could not be provisioned before the run.
+- 4 of the 100 targets are new since the November run: Traveloka, Fang.com, Baidu and Pokémon Center.
+- Olostep and Seltz are new this month. Massive is not included.
+- The text check now decodes HTML entities and ignores differences in whitespace and quote style, and the expected
+  text changed on several targets. Part of a provider's change since November can come from this.
 - Every provider ran with the default settings (concurrency 2, 90-second timeout).
-- Added December 23, 2026: the browserbase and zenrows scores are lower than those services would have earned.
-  Browserbase answered 188 of its 500 attempts with a payment-required error (402) from our account; it passed
-  114 of the other 312. The connection to ZenRows' API was dropped on 219 of 500 attempts, nearly all of them
-  the last 219, for a reason we have not established; it passed 188 of the other 281. These attempts are still
-  counted as failures in the table. The remaining attempts cover fewer targets, so they do not give a
-  comparable score.
+- Two of our request settings held back oxylabs and decodo in this run. The table has not been changed.
+  - **oxylabs:** we sent a country name that its API rejects on Amazon, so all 5 Amazon attempts failed. In a
+    comparison on December 30, all 100 targets with 5 attempts each, it passed 272 of 500 without that setting and
+    243 with it. Its December score is probably several points too low.
+  - **decodo:** we named a scraping mode that its API rejects on Amazon, Google and Bing, so all 15 of those attempts
+    failed. In a comparison with 1 attempt per target it passed 72 of 100 without that setting and 69 with it.
+  - Both adapters are fixed for the next run. The settings were also in place in earlier runs.
 
-Previous official run: October 30, 2026 ([`official_results/benchmark-2026-10-30T18-48-18-489Z.json`](official_results/benchmark-2026-10-30T18-48-18-489Z.json)).
+Previous official run: November 20, 2026 ([`official_results/benchmark-2026-11-20T17-19-35-469Z.json`](official_results/benchmark-2026-11-20T17-19-35-469Z.json)).
+In that run the browserbase and zenrows scores were lower than those services would have earned: Browserbase
+answered 188 of its 500 attempts with a payment-required error (402) from our account, and the connection to
+ZenRows' API was dropped on 219 of 500 for a reason we have not established. Their changes since November are
+not comparable.
 
 ## Latency scoring
 
@@ -85,7 +94,7 @@ npm run benchmark      # Node (tsx)
 bun run src/cli.ts     # Bun
 
 # Recalculate a report from stored results without sending provider requests
-npm run analyze -- --in official_results/benchmark-2026-11-20T17-19-35-469Z.json --out results/recalculated-latency.txt
+npm run analyze -- --in official_results/benchmark-2026-12-29T23-36-59-172Z.json --out results/recalculated-latency.txt
 ```
 
 A smoke test against a single provider and a single fixture:
@@ -107,6 +116,13 @@ npm run benchmark -- --providers scrapfly --tests amazon --attempts 1
 | `--report-out <file>`        | Rendered report path (default: results path with `.txt`)          |
 | `--failures-dir <dir>`       | Keep evidence for every failed attempt (off by default; see below) |
 | `--no-health-check`          | Never check whether a failing provider is down (see below) |
+| `--delay-ms <n>`             | Wait before each request on each parallel slot (default: 500)     |
+| `--start-rate <n>`           | Open this many requests a second until all slots are in use (default: all at once) |
+| `--site-gap-ms <n>`          | Minimum time between requests to one site, shared by all providers (default: none) |
+| `--seed <n>`                 | Run the providers in the random order this number gives (default: listed order) |
+| `--volume-limits <file>`     | Run a [volume pass](#volume-pass) with the plan limits in this file |
+| `--capacity-url <url>`       | Slow page for the volume pass's capacity check                    |
+| `--capacity-text <text>`     | Text that page contains                                           |
 | `-h, --help`                 | Show help                                                         |
 
 Each benchmark run writes the full structured results (every attempt) to JSON and its comparison leaderboard
@@ -124,12 +140,88 @@ pass `--failures-dir <dir>`. For each failed attempt (successes are not written)
 Recording only observes the adapter's single request; it adds no requests, retries or request parameters.
 Failed attempts also carry `traceId` in the results JSON when one was captured.
 
+The results JSON also records how the run was made (`settings`: requests at once, start rate, wait, site gap, provider
+order), when each attempt was sent (`startedAt`), and the average number of requests open at once per provider
+(`averageInFlight`). A throttled attempt says who throttled it (`throttle`, explained under [Volume pass](#volume-pass)).
+In the normal run that is information only: a throttled attempt is a failure like any other.
+
+## Volume pass
+
+The main score is measured at 2 requests at once. A volume pass sends the same pages at a higher number, 25 unless
+`--concurrency` says otherwise. It has its own table and is never combined with the main score. No volume results have
+been published yet.
+
+```bash
+npm run benchmark -- --volume-limits limits.json --capacity-url https://slow.your-site.test/ --capacity-text "some text on it"
+```
+
+The rules are the same for every provider, String included:
+
+1. **We only test what our plan allows.** The limits file says how many requests at once the plan we hold with each
+   provider allows. A provider whose limit is missing or lower than the number being tested is sent nothing and is
+   listed as "Not tested", with our limit. That describes the plan we hold, not the provider.
+2. **Capacity is checked first.** Each provider fetches a slow page we host with all the requests open at once. If any
+   request fails, or some wait for others to finish, the provider is listed as "Not tested".
+3. **Going over our plan's limit voids the pass.** If that happens during the pass, the provider gets no rate and no
+   rank. We fix the plan and run that provider again in full.
+4. **Other throttling counts.** If the provider limits us while we are within our plan, or the site itself answers 429,
+   the attempt is a failure.
+5. **If we cannot tell, we do not score.** Some APIs answer 429 without saying whose limit it was. One such answer leaves
+   the provider without a score.
+6. **Load on sites is limited.** One provider runs at a time, in a random order whose seed is saved. Requests open at 5 a
+   second until all are in use. Requests to one site are at least 1 second apart across all providers, including
+   attempts made again after an outage.
+7. **Throttling is not an outage.** Throttled attempts do not count toward the run of failures that starts an outage
+   check, and that run must be at least as long as the number of requests open at once. The second part applies to every
+   run and changes nothing at 2 at once.
+
+There is no wait between requests in a volume pass, against half a second in the normal run, so its latency is not
+comparable with the main table's. The "Avg Open" column shows how many requests were really open on average. It is below
+the number tested when pages come back fast or while requests are still being opened.
+
+The limits file is a JSON array. We do not commit ours; the table shows the limit each provider ran on.
+
+```json
+[
+  { "provider": "some_provider", "limit": 50, "source": "account page", "date": "2027-01-01" },
+  { "provider": "another_provider", "limit": "none", "source": "https://another.test/pricing", "date": "2027-01-01" }
+]
+```
+
+`limit` is the number of requests at once, or `"none"` when the plan sets no limit. Convert a limit per second or per
+minute to requests at once before writing it down.
+
+`--capacity-url` must be a page you host that takes longer to answer than it takes to open every request: more than 5
+seconds for 25 requests at 5 a second. 15 seconds is a good value. `example.com` is refused.
+
+How each adapter tells who throttled a request:
+
+| Provider | Our plan's limit | The provider's own limit | The site's 429 |
+| --- | --- | --- | --- |
+| apify | 429 with `rate-limit-exceeded`; any other 429 is unclear | | |
+| bright | Error codes `client_10110`, `policy_20223` | Error codes for limits on a site or on its network | "response status was rejected: 429" |
+| browserbase, decodo, nimble, seltz | The API's own 429 | | The page status inside the answer |
+| context_dev | 429 with `RATE_LIMITED` | | |
+| firecrawl | The API's own 429, or `concurrencyLimited` on the answer | | The page status inside the answer |
+| oxylabs | 429 with nothing left in `x-ratelimit-*-remaining` | | 429 with some left |
+| scrapedo, scrapeops, scraperapi, scrapingbee, scrapingdog | 429 | | Reported as another error, not as a 429 |
+| scrapfly | `ERR::THROTTLE::*` and the plan's concurrency and quota codes | | The page status inside the answer |
+| scrapingant | 409 on the free plan; a 429 is unclear | | |
+| zenrows | 429 with `AUTH006` or `AUTH008` | | |
+| zyte | `/limits/over-user-limit` | The other `over-…-limit` types | The page status inside the answer |
+| string | `X-String-Refusal` naming our rate or concurrency limit | `X-String-Refusal` naming a limit on the site, or a failing site | The page status inside the answer, or `OriginRateLimitedError` |
+| massive, olostep | Not documented, so a 429 is unclear | | |
+
+These come from each provider's documentation. An empty cell means the provider documents no such answer. A request that
+a provider holds in a queue without saying so cannot be seen during the pass; the limits file and the capacity check are
+what guard against it.
+
 ## Results analysis
 
 Recalculate the current scoring from a stored benchmark JSON file without calling providers:
 
 ```bash
-npm run analyze -- --in official_results/benchmark-2026-11-20T17-19-35-469Z.json --out results/recalculated-latency.txt
+npm run analyze -- --in official_results/benchmark-2026-12-29T23-36-59-172Z.json --out results/recalculated-latency.txt
 ```
 
 | Option                   | Description                                                        |
@@ -202,7 +294,9 @@ runs before their addition can be accepted.
 1. Create `src/providers/<name>.ts` exporting a `Provider` (`name`, `envKeys`, `fetch`).
 2. Register it in the `PROVIDERS` array in `src/providers/index.ts`.
 3. Document its key's environment-variable name in `.env.example` and the table above; never commit the key.
-4. Confirm the adapter uses one configuration for every source. Supply the required API key and
+4. Pass `requestError` a throttle signal taken from the provider's documentation, so a [volume pass](#volume-pass) can
+   tell our plan's limit from other throttling. Without one, a 429 is recorded as unclear.
+5. Confirm the adapter uses one configuration for every source. Supply the required API key and
    include a pathway to create a funded account in your email outreach to maintainers, following
    [CONTRIBUTING.md](CONTRIBUTING.md).
 
@@ -225,7 +319,9 @@ runs before their addition can be accepted.
   provider.
 - A provider that stays down, or goes down more than 5 times, is left out of the results, its attempts are saved to
   `<out>.stopped.json`, and the CLI exits 1. After fixing it, rerun it alone and combine the files with
-  `npm run merge -- <results.json> <rerun.json> --out <merged.json>`, which rescores every provider together.
+  `npm run merge -- <results.json> <rerun.json> --out <merged.json>`, which rescores every provider together. Files made
+  with different settings are refused. Files from before January 2027 do not record their settings, so they only combine
+  with each other.
 - All requests carry a per-attempt timeout (default 90s). The runner enforces it with an `AbortController`;
   adapters built on an SDK that takes no signal pass the same value as a client-side socket deadline instead.
 - Each provider is sent the strongest anti-bot configuration its public API offers: the best proxy pool
@@ -270,9 +366,9 @@ Vendor spread: Akamai Bot Manager 23, DataDome 19, Cloudflare 15, AWS WAF 11, In
 PerimeterX / HUMAN 6, Kasada 4, Imperva Incapsula 2, F5 / Shape 1, Fastly Bot Management 1, Knownsec
 Jiasule 1, Temu (in-house) 1, Ticketmaster (in-house) 1, Not classified 4.
 
-Industry spread: Retail & ecommerce 19, Fashion & luxury 12, Reviews & local 9, Travel 9, Marketplaces &
-classifieds 8, Social media 7, News & finance 7, Real estate 7, Jobs & hiring 5, Grocery & food 4,
-Tickets & events 4, Gaming & betting 3, Search engines 3, Developer & research 1, Government 1, Health &
+Industry spread: Retail & ecommerce 20, Fashion & luxury 12, Reviews & local 9, Travel 9, News & finance 8,
+Marketplaces & classifieds 7, Social media 7, Real estate 7, Jobs & hiring 5, Tickets & events 4, Grocery &
+food 3, Gaming & betting 3, Search engines 3, Developer & research 1, Government 1, Health &
 pharmacy 1.
 
 From the December 2026 run, new targets are chosen for buyer relevance and difficulty. Each candidate
@@ -306,8 +402,33 @@ A candidate is held when its page cannot be tested fairly. For December, Weibo a
 because the result could depend on whether an adapter turns rendering on, and Tesco because its URL was
 being moved.
 
-This list is the set for the December 2026 run. The November 20 results above used the previous set, which
-is in that run's results file.
+For January 2027, one fixed list of 25 candidates was tried with String, Olostep, Context.dev and Scrapfly, 5
+attempts each. Two qualified, both at 11 of 20: Business Wire (String 5, Scrapfly 4, Olostep 2, Context.dev 0) and
+Coupang (String 5, Scrapfly 5, Context.dev 1, Olostep 0). They replace Kroger and eBay under the removal rule
+above. Coupang was in the suite until November, when we removed it because String's own result on it was
+unstable. Today's removal rule would not allow that, so it was tried again. Of the other 23, 21 passed 14 or more
+of 20 and two did not go in:
+
+- **Weibo** passed 5 of 20, all from Context.dev. It is held because Scrapfly passes when its adapter turns
+  rendering on and fails when it is off. String failed it 0 of 5.
+- **Tesco** passed 5 of 20 (Olostep 2, Scrapfly 2, Context.dev 1, String 0). No provider reached 3 of 5, and its
+  URL had moved, so the result counts for nobody. It will be tried again with a new URL.
+
+Smyths Toys and Reddit search were left off the list because we could not open the page to choose its expected
+text. We read some candidate pages with our own browser to choose that text, before the list was fixed. Whether
+a page loaded for us did not decide which other sites were listed.
+
+Business Wire's expected text was changed after the trial, because Seltz returns the correct page without the first
+text. Recounting the saved trial pages with the new text gives the same results.
+
+A second January list, beyond our usual limit of 25 candidates a month, tried harder pages on sites already in the
+suite: filtered searches, review pages, financial tables and category listings. Of 25 pages drafted, 8 were held
+before any provider was tried, because we could not open the page or could not choose a fair expected text. The
+same four providers tried the other 17, 5 attempts each, and passed 336 of 340. Every page passed at least 18 of
+20, so none went in and the current pages stay.
+
+This is the set for the January 2027 run. The December 29, 2026 run used the same set with Kroger and eBay in
+place of Business Wire and Coupang. Each run's own set is in its results file.
 
 | # | Site | Domain | Target URL | Industry | Anti-bot |
 | ---: | --- | --- | --- | --- | --- |
@@ -354,7 +475,7 @@ is in that run's results file.
 | 41 | reuters | www.reuters.com | [link](https://www.reuters.com/) | News & finance | DataDome |
 | 42 | costco | www.costco.com | [link](https://www.costco.com/laptops.html) | Retail & ecommerce | Kasada |
 | 43 | rvtrader | www.rvtrader.com | [link](https://www.rvtrader.com/) | Marketplaces & classifieds | AWS WAF |
-| 44 | ebay | www.ebay.com | [link](https://www.ebay.com/p/2328090248) | Marketplaces & classifieds | Akamai Bot Manager |
+| 44 | Coupang | www.coupang.com | [link](https://www.coupang.com/np/search?q=coffee) | Retail & ecommerce | Akamai Bot Manager |
 | 45 | chewy | www.chewy.com | [link](https://www.chewy.com/b/dry-food-294) | Retail & ecommerce | Kasada |
 | 46 | steam | steamcommunity.com | [link](https://steamcommunity.com/market/) | Gaming & betting | In-house / custom |
 | 47 | stockx | stockx.com | [link](https://stockx.com/air-jordan-5-retro-black-university-blue-2026) | Marketplaces & classifieds | Cloudflare |
@@ -402,7 +523,7 @@ is in that run's results file.
 | 89 | opentable | www.opentable.com | [link](https://www.opentable.com/metro/chicago-restaurants) | Reviews & local | Akamai Bot Manager |
 | 90 | temu | www.temu.com | [link](https://www.temu.com/60w-fast-charging-usb-to-type-c-cable-high-speed-data-sync-for-iphone-15-16-for--pro-for-ipad-for-samsung-for-xiaomi-other-devices-g-605554969821574.html) | Retail & ecommerce | Temu (in-house) |
 | 91 | marriott | www.marriott.com | [link](https://www.marriott.com/en-us/hotels/nycmm-new-york-marriott-marquis/overview/) | Travel | Akamai Bot Manager |
-| 92 | kroger | www.kroger.com | [link](https://www.kroger.com/p/kroger-vitamin-d-whole-milk/0001111041700) | Grocery & food | Akamai Bot Manager |
+| 92 | Business Wire | www.businesswire.com | [link](https://www.businesswire.com/newsroom) | News & finance | Akamai Bot Manager |
 | 93 | axs | www.axs.com | [link](https://www.axs.com/events) | Tickets & events | Cloudflare |
 | 94 | roblox | www.roblox.com | [link](https://www.roblox.com/discover) | Gaming & betting | Fastly Bot Management |
 | 95 | dicks | www.dickssportinggoods.com | [link](https://www.dickssportinggoods.com/f/mens-running-shoes) | Retail & ecommerce | Akamai Bot Manager |

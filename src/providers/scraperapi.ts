@@ -1,7 +1,7 @@
 import axios from "axios";
 import { normalizeBody } from "../check.js";
 import type { Provider } from "../types.js";
-import { httpErrorMessage, lazy, requireEnv } from "./_shared.js";
+import { lazy, own429IsPlanLimit, requestError, requireEnv } from "./_shared.js";
 
 const client = lazy(() =>
   axios.create({
@@ -29,7 +29,8 @@ export const scraperapi: Provider = {
 
       return { body: normalizeBody(response.data), statusCode: response.status };
     } catch (e) {
-      throw new Error(httpErrorMessage("ScraperAPI", e));
+      // ScraperAPI documents 429 as the plan's concurrency limit and answers 500 when a target cannot be fetched.
+      throw requestError("ScraperAPI", e, own429IsPlanLimit);
     }
   }
 };

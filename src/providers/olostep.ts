@@ -1,6 +1,6 @@
 import axios from "axios";
 import type { Provider } from "../types.js";
-import { httpErrorMessage, lazy, requireEnv } from "./_shared.js";
+import { lazy, requestError, requireEnv } from "./_shared.js";
 
 const client = lazy(() =>
   axios.create({
@@ -31,7 +31,8 @@ export const olostep: Provider = {
       // Hosted-only results would require a second request, which the benchmark disallows.
       return { body: response.data?.result?.html_content ?? "", statusCode: response.status };
     } catch (e) {
-      throw new Error(httpErrorMessage("Olostep", e));
+      // Olostep documents no 429, so one is recorded as unclear.
+      throw requestError("Olostep", e);
     }
   }
 };

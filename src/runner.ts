@@ -1,17 +1,17 @@
 import { normalizeBody, validateResponse } from "./check.js";
 import { checkProvider } from "./health.js";
+import { sleep, startPaced } from "./pacing.js";
 import type {
   AttemptResult,
   DiscardedAttempt,
   Provider,
   RequestExecutorFn,
+  Throttle,
   WebAccessAggregatedResult,
   WebAccessBenchmarkConfig,
   WebAccessBenchmarkResult,
   WebAccessTestConfig
 } from "./types.js";
-
-const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
 interface TestAttemptTask {
   test: WebAccessTestConfig;
@@ -34,17 +34,20 @@ export function makeExecutor(provider: Provider): RequestExecutorFn {
     });
 
     try {
-      const { body, statusCode } = await Promise.race([
+      const { body, statusCode, throttle = statusCode === 429 ? "target" : undefined } = await Promise.race([
         provider.fetch(test.url, { timeoutMs, signal: controller.signal }),
         deadline
       ]);
       // Normalize here so every adapter is scored on a string, whatever body type it hands back.
-      return validateResponse(normalizeBody(body), statusCode, Date.now() - startTime, test.containsText);
+      const result = validateResponse(normalizeBody(body), statusCode, Date.now() - startTime, test.containsText);
+      return throttle ? { ...result, throttle } : result;
     } catch (error) {
+      const throttle = error instanceof Error && "throttle" in error ? (error.throttle as Throttle) : undefined;
       return {
         success: false,
         latencyMs: Date.now() - startTime,
-        errorMessage: error instanceof Error ? error.message : String(error)
+        errorMessage: error instanceof Error ? error.message : String(error),
+        ...(throttle ? { throttle } : {})
       };
     } finally {
       clearTimeout(timer);
@@ -80,7 +83,7 @@ export async function runWebAccessBenchmarkSuite(
   label: string
 ): Promise<WebAccessBenchmarkResult> {
   const startTime = Date.now();
-  const { attemptsPerTest, timeoutMs, concurrency, delayBetweenRequestsMs } = config;
+  const { attemptsPerTest, timeoutMs, concurrency, delayBetweenRequestsMs, startRate, siteGap, volume } = config;
   const testArray = Array.isArray(tests) ? tests : [];
 
   console.log(
@@ -107,9 +110,13 @@ export async function runWebAccessBenchmarkSuite(
   let stoppedReason: string | undefined;
   const discardedAttempts: DiscardedAttempt[] = [];
   let recoveries = 0;
+  let busyMs = 0;
+  let firstSent = Infinity;
+  let lastDone = 0;
 
+  // Requests in flight together can all fail from one event, so the streak must be at least that long.
   const looksLikeOutage = (): boolean =>
-    recent.length >= health!.streak && new Set(recent.map((c) => c.task.test.name)).size >= health!.targets;
+    recent.length >= Math.max(health!.streak, concurrency) && new Set(recent.map((c) => c.task.test.name)).size >= health!.targets;
 
   /** Runs only while no attempt is in flight, so `recent` holds everything the outage could have touched. */
   const check = async (): Promise<void> => {
@@ -142,10 +149,15 @@ export async function runWebAccessBenchmarkSuite(
 
   let nextTask = 0;
   const worker = async (): Promise<void> => {
-    while (!suspected && nextTask < tasks.length) {
+    while (!suspected && !stoppedReason && nextTask < tasks.length) {
       const task = tasks[nextTask++];
       if (delayBetweenRequestsMs > 0) await sleep(delayBetweenRequestsMs);
-      const result = await executeRequest(task.test, timeoutMs, task.attemptIndex);
+      if (siteGap) await siteGap.wait(task.test.url);
+      const sentAt = Date.now();
+      const result = { ...(await executeRequest(task.test, timeoutMs, task.attemptIndex)), startedAt: new Date(sentAt).toISOString() };
+      firstSent = Math.min(firstSent, sentAt);
+      lastDone = Date.now();
+      busyMs += lastDone - sentAt;
       resultsByTest.get(task.test.name)!.push(result);
       const status = result.success ? "✓" : "✗";
       const detail = result.errorMessage ? ` (${result.errorMessage})` : "";
@@ -153,16 +165,25 @@ export async function runWebAccessBenchmarkSuite(
 
       // Once an outage is suspected, a late pass was probably sent before it began and must not hide it.
       if (result.success && !suspected) recent = [];
-      else recent.push({ task, result });
+      // At volume a throttled request says nothing about an outage. The normal run keeps counting it, because an
+      // account that is out of quota also answers 429 to everything.
+      else if (!(volume && result.throttle)) recent.push({ task, result });
+      if (volume && result.throttle === "account") stoppedReason = "void: our requests went over our own plan's limit";
       if (health && looksLikeOutage()) suspected = true;
     }
   };
 
   do {
-    await Promise.all(Array.from({ length: Math.min(concurrency, tasks.length) }, () => worker()));
+    await startPaced(Math.min(concurrency, tasks.length), startRate, worker);
+    if (stoppedReason) break;
     // An account can also fail in the last few attempts, which are too few to look like an outage above.
     if (suspected || (health && recent.length >= health.trailing)) await check();
   } while (!stoppedReason && nextTask < tasks.length);
+
+  if (volume && !stoppedReason) {
+    const unclear = [...resultsByTest.values()].flat().filter((a) => a.throttle === "unclear").length;
+    if (unclear > 0) stoppedReason = `void: ${unclear} answers were 429 and do not say whether our own plan's limit was the cause`;
+  }
 
   const aggregatedResults: WebAccessAggregatedResult[] = [];
   let totalSuccesses = 0;
@@ -184,6 +205,7 @@ export async function runWebAccessBenchmarkSuite(
     successfulRequests: totalSuccesses,
     overallSuccessRate: totalRequests > 0 ? totalSuccesses / totalRequests : 0,
     results: aggregatedResults,
+    ...(lastDone > firstSent ? { averageInFlight: busyMs / (lastDone - firstSent) } : {}),
     ...(discardedAttempts.length > 0 ? { discardedAttempts } : {}),
     ...(stoppedReason ? { stoppedReason } : {})
   };

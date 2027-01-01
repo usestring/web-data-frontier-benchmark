@@ -1,6 +1,6 @@
 import axios from "axios";
 import type { Provider } from "../types.js";
-import { httpErrorMessage, lazy, requireEnv } from "./_shared.js";
+import { lazy, own429IsPlanLimit, requestError, requireEnv } from "./_shared.js";
 
 const client = lazy(() =>
   axios.create({
@@ -30,7 +30,8 @@ export const nimble: Provider = {
 
       return { body: response.data.data?.html ?? "", statusCode: response.data.status_code ?? response.status };
     } catch (e) {
-      throw new Error(httpErrorMessage("Nimble", e));
+      // Nimble documents its own 429 as the plan's rate limit; the target's status is in `status_code`.
+      throw requestError("Nimble", e, own429IsPlanLimit);
     }
   }
 };

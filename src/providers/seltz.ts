@@ -1,6 +1,6 @@
 import axios from "axios";
 import type { Provider } from "../types.js";
-import { httpErrorMessage, lazy, requireEnv } from "./_shared.js";
+import { lazy, own429IsPlanLimit, requestError, requireEnv } from "./_shared.js";
 
 const client = lazy(() =>
   axios.create({
@@ -53,7 +53,8 @@ export const seltz: Provider = {
 
       return { body: result.markdown ?? "", statusCode: result.http_status_code ?? response.status };
     } catch (e) {
-      throw new Error(httpErrorMessage("Seltz", e));
+      // Seltz documents its own 429 as RATE_LIMITED; the target's status is in `http_status_code`.
+      throw requestError("Seltz", e, own429IsPlanLimit);
     }
   }
 };

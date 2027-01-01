@@ -1,6 +1,6 @@
 import axios from "axios";
 import type { Provider } from "../types.js";
-import { httpErrorMessage, lazy, requireEnv } from "./_shared.js";
+import { headerValue, lazy, requestError, requireEnv, type ThrottleSignal } from "./_shared.js";
 
 const client = lazy(() =>
   axios.create({
@@ -27,6 +27,16 @@ export function scrapflyParams(url: string) {
   };
 }
 
+/**
+ * Scrapfly names the reason in a header. ERR::THROTTLE::* and the codes below are limits of our plan or project; a
+ * target's own status comes back inside a 200 answer.
+ */
+export const scrapflyThrottle: ThrottleSignal = ({ status, headers }) => {
+  const code = headerValue(headers, "x-scrapfly-reject-code") ?? "";
+  const ours = /^ERR::(THROTTLE::|ACCOUNT::|SCRAPE::(TOO_MANY_CONCURRENT_REQUEST|(PROJECT_)?QUOTA_LIMIT_REACHED|BALANCE_REQUIRED_FOR_EXTRA)$)/;
+  return status === 429 && ours.test(code) ? "account" : undefined;
+};
+
 /** Scrapfly Scrape API — ASP on, residential pool, raw HTML. https://scrapfly.io/docs/scrape-api/getting-started */
 export const scrapfly: Provider = {
   name: "scrapfly",
@@ -46,7 +56,7 @@ export const scrapfly: Provider = {
         statusCode: response.data.result?.status_code ?? response.status
       };
     } catch (e) {
-      throw new Error(httpErrorMessage("Scrapfly", e));
+      throw requestError("Scrapfly", e, scrapflyThrottle);
     }
   }
 };
