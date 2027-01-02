@@ -1,5 +1,6 @@
 import type { Provider } from "../types.js";
 import { apify } from "./apify.js";
+import { bitfetcher } from "./bitfetcher.js";
 import { bright } from "./bright.js";
 import { browserbase } from "./browserbase.js";
 import { contextDev } from "./context_dev.js";
@@ -24,6 +25,7 @@ import { zyte } from "./zyte.js";
 /** Every benchmarkable provider. The CLI runs whichever ones have their env keys set. */
 export const PROVIDERS: Provider[] = [
   apify,
+  bitfetcher,
   bright,
   browserbase,
   contextDev,
