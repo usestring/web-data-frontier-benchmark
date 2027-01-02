@@ -253,6 +253,7 @@ npm run analyze -- --in official_results/benchmark-2026-12-29T23-36-59-172Z.json
 | context_dev                        | `CONTEXT_DEV_API_KEY`                                     |
 | browserbase                        | `BROWSERBASE_API_KEY`                                     |
 | olostep                            | `OLOSTEP_API_KEY`                                          |
+| searchapi (Scrape API)             | `SEARCHAPI_API_KEY`                                       |
 | seltz                              | `SELTZ_API_KEY`                                           |
 | string                             | `STRING_API_KEY`                                          |
 
